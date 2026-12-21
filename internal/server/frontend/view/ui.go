@@ -122,6 +122,20 @@ func checkboxLabel(id, name, value string, checked bool, label m.Component) h.La
 	)
 }
 
+func statTile(value, label string) h.Div {
+	return h.Div{Class: "rounded-2xl bg-pub-800 px-3 py-3 text-center"}.With(
+		h.Div{Class: "font-display text-4xl leading-none font-extrabold tabular-nums", Text: value},
+		h.Div{Class: "mt-1 text-xs uppercase tracking-widest text-white/50", Text: label},
+	)
+}
+
+func statRow(label, value string) h.Div {
+	return h.Div{Class: "flex justify-between gap-4 py-2"}.With(
+		h.Dt{Class: "text-white/60", Text: label},
+		h.Dd{Class: "font-semibold tabular-nums", Text: value},
+	)
+}
+
 func statusBadge(text, colors string) h.Span {
 	return h.Span{Class: h.Classes("rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider", colors), Text: text}
 }

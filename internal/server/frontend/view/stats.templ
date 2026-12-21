@@ -100,21 +100,6 @@ templ Stats(user string, summaries []stats.Summary, filter stats.Filter) {
 	}
 }
 
-// statTile is a key figure in large.
-templ statTile(value, label string) {
-	<div class="rounded-2xl bg-pub-800 px-3 py-3 text-center">
-		<div class="font-display text-4xl leading-none font-extrabold tabular-nums">{ value }</div>
-		<div class="mt-1 text-xs uppercase tracking-widest text-white/50">{ label }</div>
-	</div>
-}
-
-templ statRow(label, value string) {
-	<div class="flex justify-between gap-4 py-2">
-		<dt class="text-white/60">{ label }</dt>
-		<dd class="font-semibold tabular-nums">{ value }</dd>
-	</div>
-}
-
 // heatmap shows where the cameras saw a player's darts: the board, faded, under how
 // densely they landed (heatImage).
 templ heatmap(h stats.Heat) {
