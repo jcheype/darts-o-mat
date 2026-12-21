@@ -10,6 +10,7 @@ require (
 	github.com/ebitengine/purego v0.11.3
 	github.com/go-chi/chi/v5 v5.5.0
 	github.com/jackc/pgx/v5 v5.13.0
+	github.com/sj14/htmlements v0.0.0-20261221150613-1d2fd2f34e07
 	github.com/skudra-go/ant v0.9.0
 	golang.org/x/crypto v0.60.0
 	golang.org/x/sys v0.50.0
