@@ -31,7 +31,7 @@ site:
 	cp -R site/. dist/site/
 	cp internal/common/static/*.woff2 internal/common/static/favicon.svg internal/common/static/apple-touch-icon.png internal/common/static/*-OFL.txt dist/site/assets/
 
-# The generated code: the templ views of the server and of darts-o-cam, then the CSS
+# The generated code: the templ views of darts-o-cam, then the CSS
 # (internal/common/static, built from the classes the views use).
 .PHONY: generate
 generate:

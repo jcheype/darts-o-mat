@@ -12,7 +12,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/a-h/templ"
+	h "github.com/sj14/htmlements/html"
 
 	"github.com/sj14/darts-o-mat/internal/common/dartboard"
 	"github.com/sj14/darts-o-mat/internal/common/warning"
@@ -513,8 +513,11 @@ func dartLabel(t Texts, d throw.Dart) string {
 
 // fitStyle sets what text-fit needs (see fitText): the label's length in characters
 // (at least 3, so short labels don't grow beyond the others) and the largest size.
-func fitStyle(label, maxSize string) templ.SafeCSS {
-	return templ.SafeCSS("--fit-len:" + strconv.Itoa(max(utf8.RuneCountInString(label), 3)) + ";--fit-max:" + maxSize)
+func fitStyle(label, maxSize string) *h.Style {
+	return &h.Style{Vars: map[string]string{
+		"--fit-len": strconv.Itoa(max(utf8.RuneCountInString(label), 3)),
+		"--fit-max": maxSize,
+	}}
 }
 
 // dartTileClasses style a dart's large tile; the dart just thrown flies in.
@@ -607,8 +610,11 @@ func turnClock(v service.GameView, p progress) (elapsed, total float64, ok bool)
 
 // turnClockStyle makes the bar of the turn clock start where the clock is: its animation
 // lasts the whole time and has run for the elapsed part already.
-func turnClockStyle(elapsed, total float64) templ.SafeCSS {
-	return templ.SafeCSS(fmt.Sprintf("animation-duration:%.1fs;animation-delay:-%.1fs", total, elapsed))
+func turnClockStyle(elapsed, total float64) *h.Style {
+	return &h.Style{
+		AnimationDuration: fmt.Sprintf("%.1fs", total),
+		AnimationDelay:    fmt.Sprintf("-%.1fs", elapsed),
+	}
 }
 
 // soundKind returns which sound the last entry of the game's log makes (see
