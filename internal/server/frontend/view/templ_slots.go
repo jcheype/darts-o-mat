@@ -28,9 +28,3 @@ func panel(classes string) templ.Component {
 		return panelSection(classes).With(child)
 	})
 }
-
-func checkbox(id, name, value string, checked bool) templ.Component {
-	return templSlot(func(_ context.Context, child m.Component) m.Component {
-		return checkboxLabel(id, name, value, checked, child)
-	})
-}

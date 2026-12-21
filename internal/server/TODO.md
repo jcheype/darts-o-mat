@@ -51,7 +51,7 @@ Open tasks of the [server](../../cmd/darts-o-mat/README.md). Tasks of the whole 
 
 ## Technical
 
-- **2026-12-21 – Server views:** Move the remaining templ pages to htmlements in groups so the application stays usable between changes. Start with authentication, settings and home. Remove each bridge in `view/templ_slots.go` when its last templ caller moves.
+- **2026-12-21 – Server views:** Move the remaining templ pages to htmlements in groups so the application stays usable between changes. Next: admin and legal pages, open games, statistics, seats and tournaments. Remove the layout and panel bridges in `view/templ_slots.go` when their last templ callers move.
 
 - Mail sending (e.g. password reset, confirm the email): the optional email of an account is stored, unique and changeable already, but not confirmed and nothing is sent ([AGENTS.md → email](AGENTS.md#deleting-guests-and-accounts)). Like the captcha it has to stay optional (SMTP settings by flag or environment, nothing without them), see the [root document](../../AGENTS.md#from-the-home-server-to-saas). Decided 2026-10-18: no single flag for a "public" setup; every feature for the big case is switched on by itself.
 - Failed logins: a list of trusted proxies or the number of hops for `X-Forwarded-For` chains (today the last value of one header counts), and a captcha only after failures, see [AGENTS.md → failed logins](AGENTS.md#failed-logins).
