@@ -3,6 +3,7 @@ package camui
 import (
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 
@@ -12,16 +13,24 @@ import (
 // sameInAllLanguages are texts that are the same in every language on purpose.
 var sameInAllLanguages = []string{"Server", "PositionMM", "Board", "Boards"}
 
-// TestTranslations checks that English is complete and German fully translated (see
-// view.TestTranslations).
+// sameInLanguage are texts that are the same as in English in one language only.
+var sameInLanguage = map[i18n.Lang][]string{
+	i18n.French: {"Zoom"},
+}
+
+// TestTranslations checks that English is complete and German and French fully translated
+// (see view.TestTranslations).
 func TestTranslations(t *testing.T) {
 	t.Parallel()
 	en := textsOf(i18n.English)
 	if empty := i18n.Empty(en); len(empty) > 0 {
 		t.Errorf("English texts are empty: %v", empty)
 	}
-	if missing := i18n.Untranslated(en, textsOf(i18n.German), sameInAllLanguages); len(missing) > 0 {
-		t.Errorf("de: not translated: %v", missing)
+	for _, lang := range []i18n.Lang{i18n.German, i18n.French} {
+		same := append(slices.Clone(sameInAllLanguages), sameInLanguage[lang]...)
+		if missing := i18n.Untranslated(en, textsOf(lang), same); len(missing) > 0 {
+			t.Errorf("%s: not translated: %v", lang, missing)
+		}
 	}
 }
 
@@ -32,7 +41,8 @@ func TestLanguage(t *testing.T) {
 	for lang, want := range map[string]string{
 		"":               "Detection is waiting for a calibrated camera.",
 		"de-DE,de;q=0.9": "Erkennung wartet auf eine kalibrierte Kamera.",
-		"fr-FR,fr;q=0.9": "Detection is waiting for a calibrated camera.",
+		"fr-FR,fr;q=0.9": "La détection attend une caméra calibrée.",
+		"es-ES,es;q=0.9": "Detection is waiting for a calibrated camera.",
 	} {
 		req, _ := http.NewRequest(http.MethodGet, srv.URL+"/", nil)
 		req.Header.Set("Accept-Language", lang)
