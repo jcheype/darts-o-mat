@@ -21,6 +21,8 @@ name: Release
 on:
   push:
     tags: ["v*"]
+  # Run by hand on a tag (gh workflow run release.yml --ref vX.Y.Z), for forks.
+  workflow_dispatch:
 
 permissions:
   contents: read
