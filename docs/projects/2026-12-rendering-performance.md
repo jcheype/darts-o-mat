@@ -31,12 +31,24 @@ The overlay passed frontend tests and cut time by 13% and bytes by 23% at
 
 ## 1. Simplify the views first
 
-- [ ] Reproduce the overlay in [game.go](../../internal/server/frontend/view/game.go).
+- [x] Reproduce the overlay in [game.go](../../internal/server/frontend/view/game.go).
   Pass `Texts` to `dartLink` and the existing context to history rows rather
   than capturing a `GameView` in a `WithContext` callback per dart or row.
   Build the short list of darts directly and skip unused leg separators before
   creating components. Apply the same pattern to X01, training, cricket and
   free throw, including shared callers such as bull-off.
+
+  The shared history now uses `turn.Visit` for the common columns. All 48
+  English and German HTML fixtures matched byte for byte. Paired runs with
+  `-bench 'BenchmarkTargetGames/.*/.*/render'` (medians, same settings as above):
+
+  | Discipline | Rounds | Time before → after | B/op before → after | Allocs/op before → after |
+  |---|---:|---:|---:|---:|
+  | Around the Clock | 2 | 396 → 362 µs | 172,901 → 157,597 | 1,535 → 1,436 |
+  | Around the Clock | 100 | 5.31 → 4.27 ms | 2,513,348 → 1,852,121 | 20,656 → 17,217 |
+  | Segment training | 2 | 386 → 392 µs | 170,079 → 155,101 | 1,487 → 1,400 |
+  | Segment training | 100 | 5.30 → 4.72 ms | 2,510,523 → 1,849,635 | 20,608 → 17,181 |
+
 - [ ] Review the migration patterns in both frontends. The initial inventory
   found 108 `WithContext` calls and 93 empty fragment initializers. Keep
   context at render boundaries; use `m.If` for cheap optional children and

@@ -2,6 +2,7 @@ package view
 
 import (
 	"context"
+	"slices"
 	"strconv"
 	"time"
 
@@ -409,17 +410,6 @@ func scores(v service.GameView, errMsg string, editing *throw.Dart, adding bool)
 		} else {
 			controls = dartboardView(v, p, boardAction(v, p, editing))
 		}
-		var history m.Component = m.Fragment()
-		switch st := v.State.(type) {
-		case x01.State:
-			history = m.If(len(st.Turns) > 0, x01History(v, st))
-		case targetGame:
-			history = m.If(st.TurnCount() > 0, targetHistory(v, st))
-		case cricket.State:
-			history = m.If(len(st.Turns) > 0, cricketHistory(v, st))
-		case freethrow.State:
-			history = m.If(len(st.Turns) > 0, freeThrowHistory(v, st))
-		}
 		return h.Div{
 			ID:   "board",
 			Data: h.Data{"sound": soundKind(v), "sound-id": soundID(v)},
@@ -450,7 +440,7 @@ func scores(v service.GameView, errMsg string, editing *throw.Dart, adding bool)
 					visitScoreView(v, p),
 				),
 			),
-			history,
+			gameHistory(ctx, v),
 			m.If(hasTurns(v), gameStats(v)),
 		)
 	})
@@ -1049,7 +1039,7 @@ func playerRow(v service.GameView, p progress, l playerLine, next bool) m.Compon
 		var lastVisit m.Component = m.Fragment()
 		if t, ok := lastTurnOf(T(ctx), v, l.ID); ok {
 			lastVisit = h.Div{Class: "mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm"}.With(
-				turnDartsList(v, t.Darts, true),
+				turnDartsList(T(ctx), v, t.Darts, true),
 				m.If(t.Value != "", h.Span{
 					Class: h.Classes(
 						"text-white/60",
@@ -1334,84 +1324,131 @@ func segmentButton(segment dartboard.Segment, label string, checked bool) m.Comp
 	)
 }
 
-// historyPanel is the frame of the turn history.
-func historyPanel(content m.Component) m.Component {
-	return m.WithContext(func(ctx context.Context) m.Component {
-		return panelSection("mt-6").With(
-			h.H2{
-				Class: "mb-3 font-display text-2xl font-extrabold uppercase tracking-wide text-board-cream",
-				Text:  T(ctx).History(),
-			},
-			h.Div{Class: "overflow-x-auto"}.With(h.Table{Class: "w-full text-sm tabular-nums"}.With(content)),
+// gameHistory lists visits newest first. Only the score columns vary by mode.
+func gameHistory(ctx context.Context, v service.GameView) m.Component {
+	texts := T(ctx)
+	var rows []m.Component
+	var scores []string
+	var lastSet, lastLeg int
+	showLegs := v.Game.Mode != game.ModeFreeThrow && (v.Game.Legs > 1 || v.Game.Sets > 1)
+	addVisit := func(visit turn.Visit, cells ...m.Component) {
+		if showLegs && (len(rows) == 0 || visit.Set != lastSet || visit.Leg != lastLeg) {
+			rows = append(rows, legSeparator(texts, v, visit.Set, visit.Leg, 3+len(cells)))
+		}
+		lastSet, lastLeg = visit.Set, visit.Leg
+		columns := make([]m.Component, 0, 3+len(cells))
+		columns = append(columns,
+			h.Td{Class: "py-2 text-white/50", Text: strconv.Itoa(visit.Round)},
+			h.Td{Class: "py-2 font-semibold", Text: playerName(ctx, v, visit.PlayerID)},
+			h.Td{Class: "py-2"}.With(turnDartsList(texts, v, visit.Darts, visit.Complete)),
 		)
-	})
-}
-
-// x01History lists the turns, newest first, so everyone can see what was thrown
-// after the next player's turn started.
-func x01History(v service.GameView, st x01.State) m.Component {
-	return m.WithContext(func(ctx context.Context) m.Component {
-		t := T(ctx)
-		var rows []m.Component
-		for i := len(st.Turns) - 1; i >= 0; i-- {
-			rows = append(rows, legSeparator(v, st.Turns[i].Set, st.Turns[i].Leg, i == len(st.Turns)-1 || st.Turns[i+1].Set != st.Turns[i].Set || st.Turns[i+1].Leg != st.Turns[i].Leg, 5),
-				x01HistoryRow(v, st.Turns[i]),
+		columns = append(columns, cells...)
+		rows = append(rows, h.Tr{}.With(columns...))
+	}
+	switch st := v.State.(type) {
+	case x01.State:
+		scores = []string{texts.Points(), texts.Remaining()}
+		rows = make([]m.Component, 0, len(st.Turns))
+		for _, tr := range slices.Backward(st.Turns) {
+			points, rest := x01HistoryScore(texts, tr)
+			addVisit(tr.Visit,
+				h.Td{Class: "py-2 text-right"}.With(points),
+				h.Td{Class: "py-2 text-right"}.With(rest),
 			)
 		}
-		return historyPanel(m.Fragment(
-			h.Thead{Class: "text-left text-xs uppercase tracking-wider text-white/50"}.With(
-				h.Tr{}.With(
-					h.Th{Class: "py-2 font-semibold", Text: t.Round()},
-					h.Th{Class: "py-2 font-semibold", Text: t.Player()},
-					h.Th{Class: "py-2 font-semibold", Text: t.Darts()},
-					h.Th{Class: "py-2 text-right font-semibold", Text: t.Points()},
-					h.Th{Class: "py-2 text-right font-semibold", Text: t.Remaining()},
-				),
-			),
+	case targetGame:
+		shanghai := isShanghai(v.Game.Rules)
+		heading := texts.Hits()
+		if shanghai {
+			heading = texts.Points()
+		}
+		scores = []string{heading, texts.Target()}
+		rows = make([]m.Component, 0, st.TurnCount())
+		for i := st.TurnCount() - 1; i >= 0; i-- {
+			tr := st.TargetTurn(i)
+			addVisit(tr.Visit,
+				h.Td{Class: "py-2 text-right", Text: strconv.Itoa(targetVisitScore(tr, shanghai))},
+				h.Td{Class: "py-2 text-right"}.With(historyTarget(texts, tr, v.Game.Mode == game.ModeSegmentTraining)),
+			)
+		}
+	case cricket.State:
+		// Cut-throat points went to the opponents, so don't highlight them.
+		cutThroat := st.Variant == cricket.VariantCutThroat
+		heading := texts.Points()
+		if cutThroat {
+			heading = texts.PointsGiven()
+		}
+		scores = []string{texts.Marks(), heading}
+		rows = make([]m.Component, 0, len(st.Turns))
+		for _, tr := range slices.Backward(st.Turns) {
+			addVisit(tr.Visit,
+				h.Td{Class: "py-2 text-right", Text: strconv.Itoa(sum(tr.Marks))},
+				h.Td{Class: "py-2 text-right"}.With(h.Span{
+					Class: h.ClassIf(tr.Points > 0 && !cutThroat, "font-number text-lg font-extrabold text-amber-300"),
+					Text:  strconv.Itoa(tr.Points),
+				}),
+			)
+		}
+	case freethrow.State:
+		rows = make([]m.Component, 0, len(st.Turns))
+		for _, tr := range slices.Backward(st.Turns) {
+			addVisit(tr.Visit)
+		}
+	}
+	if len(rows) == 0 {
+		return m.Fragment()
+	}
+	return historyPanel(texts, rows, scores...)
+}
+
+func historyPanel(t Texts, rows []m.Component, scores ...string) m.Component {
+	headings := []m.Component{
+		h.Th{Class: "py-2 font-semibold", Text: t.Round()},
+		h.Th{Class: "py-2 font-semibold", Text: t.Player()},
+		h.Th{Class: "py-2 font-semibold", Text: t.Darts()},
+	}
+	for _, score := range scores {
+		headings = append(headings, h.Th{Class: "py-2 text-right font-semibold", Text: score})
+	}
+	return panelSection("mt-6").With(
+		h.H2{Class: "mb-3 font-display text-2xl font-extrabold uppercase tracking-wide text-board-cream", Text: t.History()},
+		h.Div{Class: "overflow-x-auto"}.With(h.Table{Class: "w-full text-sm tabular-nums"}.With(
+			h.Thead{Class: "text-left text-xs uppercase tracking-wider text-white/50"}.With(h.Tr{}.With(headings...)),
 			h.Tbody{Class: "divide-y divide-white/5"}.With(rows...),
-		))
-	})
+		)),
+	)
 }
 
-func x01HistoryRow(v service.GameView, t x01.Turn) m.Component {
-	return m.WithContext(func(ctx context.Context) m.Component {
-		var score m.Component
-		if t.Bust {
-			score = h.Span{Class: "rounded-full bg-board-red/25 px-2 py-0.5 text-xs font-semibold text-red-300", Text: T(ctx).Busted()}
-		} else {
-			score = h.Span{
-				Class: h.ClassIf(t.Points >= 100, "font-number text-lg font-extrabold text-amber-300"),
-				Text:  strconv.FormatUint(t.Points, 10),
-			}
+func x01HistoryScore(texts Texts, t x01.Turn) (m.Component, m.Component) {
+	var score m.Component
+	if t.Bust {
+		score = h.Span{Class: "rounded-full bg-board-red/25 px-2 py-0.5 text-xs font-semibold text-red-300", Text: texts.Busted()}
+	} else {
+		score = h.Span{
+			Class: h.ClassIf(t.Points >= 100, "font-number text-lg font-extrabold text-amber-300"),
+			Text:  strconv.FormatUint(t.Points, 10),
 		}
-		var rest m.Component
-		if t.Checkout {
-			rest = h.Span{Class: "rounded-full bg-amber-400 px-2 py-0.5 text-xs font-bold text-pub-950"}.With(
-				h.Text("✓ "),
-				h.Text(T(ctx).Checkout()),
-			)
-		} else {
-			rest = h.Text(strconv.FormatUint(t.Remaining, 10))
-		}
-		return h.Tr{}.With(
-			h.Td{Class: "py-2 text-white/50", Text: strconv.Itoa(t.Round)},
-			h.Td{Class: "py-2 font-semibold", Text: playerName(ctx, v, t.PlayerID)},
-			h.Td{Class: "py-2"}.With(turnDartsList(v, t.Darts, t.Complete)),
-			h.Td{Class: "py-2 text-right"}.With(score),
-			h.Td{Class: "py-2 text-right"}.With(rest),
-		)
-	})
+	}
+	var rest m.Component
+	if t.Checkout {
+		rest = h.Span{Class: "rounded-full bg-amber-400 px-2 py-0.5 text-xs font-bold text-pub-950", Text: "✓ " + texts.Checkout()}
+	} else {
+		rest = h.Text(strconv.FormatUint(t.Remaining, 10))
+	}
+	return score, rest
 }
 
 // turnDartsList lists the darts of a turn in the history, with "…" while the player still
 // throws it; an aborted game has no such turn.
-func turnDartsList(v service.GameView, darts []throw.Dart, complete bool) m.Component {
-	return h.Span{Class: "inline-flex flex-wrap items-center gap-1.5"}.With(
-		m.For(darts, func(d throw.Dart) m.Component {
-			return dartLink(v, d)
-		}),
-		m.If(!complete && !v.Game.Aborted(), h.Span{Class: "text-white/40", Text: "…"}),
-	)
+func turnDartsList(t Texts, v service.GameView, darts []throw.Dart, complete bool) h.Span {
+	links := make([]m.Component, 0, len(darts)+1)
+	for _, d := range darts {
+		links = append(links, dartLink(t, v, d))
+	}
+	if !complete && !v.Game.Aborted() {
+		links = append(links, h.Span{Class: "text-white/40", Text: "…"})
+	}
+	return h.Span{Class: "inline-flex flex-wrap items-center gap-1.5"}.With(links...)
 }
 
 // dartTile shows a dart of the current turn in large; players who may enter darts can tap it to correct it.
@@ -1436,27 +1473,23 @@ func dartTile(v service.GameView, d throw.Dart) m.Component {
 
 // dartLink shows a dart in the history; the player it belongs to can click it to correct it.
 // Misses are red, darts that hit the target are green.
-func dartLink(v service.GameView, d throw.Dart) m.Component {
-	return m.WithContext(func(ctx context.Context) m.Component {
-		t := T(ctx)
-		if mayEditDart(v, d) {
-			return h.A{
-				Href:  "#",
-				Title: t.Correct(),
-				Class: h.Classes(
-					"rounded-md px-1.5 py-0.5 font-semibold transition hover:ring-1 hover:ring-white/40",
-					dartChipColors(v, d),
-				),
-				Ext:  htmx.Attrs{Get: dartEditURL(v, d), Target: "#board", Swap: htmx.OuterHTML},
-				Text: gameDartLabel(t, v, d),
-			}
-		} else {
-			return h.Span{
-				Class: h.Classes("rounded-md px-1.5 py-0.5 font-semibold", dartChipColors(v, d)),
-				Text:  gameDartLabel(t, v, d),
-			}
+func dartLink(t Texts, v service.GameView, d throw.Dart) m.Component {
+	if mayEditDart(v, d) {
+		return h.A{
+			Href:  "#",
+			Title: t.Correct(),
+			Class: h.Classes(
+				"rounded-md px-1.5 py-0.5 font-semibold transition hover:ring-1 hover:ring-white/40",
+				dartChipColors(v, d),
+			),
+			Ext:  htmx.Attrs{Get: dartEditURL(v, d), Target: "#board", Swap: htmx.OuterHTML},
+			Text: gameDartLabel(t, v, d),
 		}
-	})
+	}
+	return h.Span{
+		Class: h.Classes("rounded-md px-1.5 py-0.5 font-semibold", dartChipColors(v, d)),
+		Text:  gameDartLabel(t, v, d),
+	}
 }
 
 // freeSlot is a place of the visit that has no dart yet; with add it is the button that
@@ -1542,106 +1575,21 @@ func editPanel(v service.GameView, d throw.Dart) m.Component {
 	})
 }
 
-// targetHistoryHeader lists hits or points for a target game's visits.
-func targetHistoryHeader(shanghai bool) m.Component {
-	return m.WithContext(func(ctx context.Context) m.Component {
-		t := T(ctx)
-		var heading m.Component
-		if shanghai {
-			heading = h.Text(t.Points())
-		} else {
-			heading = h.Text(t.Hits())
-		}
-		return h.Thead{Class: "text-left text-xs uppercase tracking-wider text-white/50"}.With(
-			h.Tr{}.With(
-				h.Th{Class: "py-2 font-semibold", Text: t.Round()},
-				h.Th{Class: "py-2 font-semibold", Text: t.Player()},
-				h.Th{Class: "py-2 font-semibold", Text: t.Darts()},
-				h.Th{Class: "py-2 text-right font-semibold"}.With(heading),
-				h.Th{Class: "py-2 text-right font-semibold", Text: t.Target()},
-			),
-		)
-	})
-}
-
-func targetHistory(v service.GameView, st targetGame) m.Component {
-	shanghai := isShanghai(v.Game.Rules)
-	var rows []m.Component
-	for i := st.TurnCount() - 1; i >= 0; i-- {
-		tr := st.TargetTurn(i)
-		rows = append(rows, legSeparator(v, tr.Set, tr.Leg, i == st.TurnCount()-1 || st.TargetTurn(i+1).Set != tr.Set || st.TargetTurn(i+1).Leg != tr.Leg, 5),
-			targetHistoryRow(v, tr, shanghai),
+func historyTarget(texts Texts, t targets.Turn, training bool) m.Component {
+	if t.Shanghai {
+		return h.Span{Class: "rounded-full bg-amber-400 px-2 py-0.5 text-xs font-bold text-pub-950", Text: texts.Shanghai() + "!"}
+	}
+	if t.Target.Number == 0 {
+		return h.Span{Class: "rounded-full bg-amber-400 px-2 py-0.5 text-xs font-bold text-pub-950", Text: texts.Finished()}
+	}
+	if t.From.Number != 0 && t.Target != t.From {
+		return m.Fragment(
+			h.Span{Class: "text-white/40", Text: targetName(texts, t.From, training) + " →"},
+			h.Text(" "),
+			h.Span{Class: "font-number text-lg font-extrabold text-emerald-300", Text: targetName(texts, t.Target, training)},
 		)
 	}
-	return historyPanel(m.Fragment(
-		targetHistoryHeader(shanghai),
-		h.Tbody{Class: "divide-y divide-white/5"}.With(rows...),
-	))
-}
-
-func targetHistoryRow(v service.GameView, t targets.Turn, shanghai bool) m.Component {
-	return m.WithContext(func(ctx context.Context) m.Component {
-		training := v.Game.Mode == game.ModeSegmentTraining
-		var score m.Component
-		if t.Shanghai {
-			score = h.Span{Class: "rounded-full bg-amber-400 px-2 py-0.5 text-xs font-bold text-pub-950"}.With(
-				h.Text(T(ctx).Shanghai()),
-				h.Text("!"),
-			)
-		} else if t.Target.Number == 0 {
-			score = h.Span{Class: "rounded-full bg-amber-400 px-2 py-0.5 text-xs font-bold text-pub-950", Text: T(ctx).Finished()}
-		} else if t.From.Number != 0 && t.Target != t.From {
-			score = m.Fragment(
-				h.Span{Class: "text-white/40"}.With(
-					h.Text(targetName(T(ctx), t.From, training)),
-					h.Text(" "),
-					h.Text("→"),
-				),
-				h.Text(" "),
-				h.Span{Class: "font-number text-lg font-extrabold text-emerald-300", Text: targetName(T(ctx), t.Target, training)},
-			)
-		} else {
-			score = h.Text(targetName(T(ctx), t.Target, training))
-		}
-		return h.Tr{}.With(
-			h.Td{Class: "py-2 text-white/50", Text: strconv.Itoa(t.Round)},
-			h.Td{Class: "py-2 font-semibold", Text: playerName(ctx, v, t.PlayerID)},
-			h.Td{Class: "py-2"}.With(turnDartsList(v, t.Darts, t.Complete)),
-			h.Td{Class: "py-2 text-right", Text: strconv.Itoa(targetVisitScore(t, shanghai))},
-			h.Td{Class: "py-2 text-right"}.With(score),
-		)
-	})
-}
-
-// freeThrowHistory lists the turns, newest first: who threw which darts.
-func freeThrowHistory(v service.GameView, st freethrow.State) m.Component {
-	return m.WithContext(func(ctx context.Context) m.Component {
-		t := T(ctx)
-		var rows []m.Component
-		for i := len(st.Turns) - 1; i >= 0; i-- {
-			rows = append(rows, freeThrowHistoryRow(v, st.Turns[i]))
-		}
-		return historyPanel(m.Fragment(
-			h.Thead{Class: "text-left text-xs uppercase tracking-wider text-white/50"}.With(
-				h.Tr{}.With(
-					h.Th{Class: "py-2 font-semibold", Text: t.Round()},
-					h.Th{Class: "py-2 font-semibold", Text: t.Player()},
-					h.Th{Class: "py-2 font-semibold", Text: t.Darts()},
-				),
-			),
-			h.Tbody{Class: "divide-y divide-white/5"}.With(rows...),
-		))
-	})
-}
-
-func freeThrowHistoryRow(v service.GameView, t freethrow.Turn) m.Component {
-	return m.WithContext(func(ctx context.Context) m.Component {
-		return h.Tr{}.With(
-			h.Td{Class: "py-2 text-white/50", Text: strconv.Itoa(t.Round)},
-			h.Td{Class: "py-2 font-semibold", Text: playerName(ctx, v, t.PlayerID)},
-			h.Td{Class: "py-2"}.With(turnDartsList(v, t.Darts, t.Complete)),
-		)
-	})
+	return h.Text(targetName(texts, t.Target, training))
 }
 
 // cricketMarks is a player's row of the scoreboard: the marks on each number as the usual
@@ -1719,87 +1667,30 @@ func cricketMark(marks int) m.Component {
 	return m.Fragment()
 }
 
-// cricketHistory lists the turns, newest first; dartLink colors the darts that scored marks.
-// In Cut-Throat a turn's points went to the opponents, so they are headed as such and not
-// highlighted like a good score.
-func cricketHistory(v service.GameView, st cricket.State) m.Component {
-	return m.WithContext(func(ctx context.Context) m.Component {
-		t := T(ctx)
-		cutThroat := st.Variant == cricket.VariantCutThroat
-		var heading m.Component
-		if cutThroat {
-			heading = h.Text(t.PointsGiven())
-		} else {
-			heading = h.Text(t.Points())
-		}
-		var rows []m.Component
-		for i := len(st.Turns) - 1; i >= 0; i-- {
-			rows = append(rows, legSeparator(v, st.Turns[i].Set, st.Turns[i].Leg, i == len(st.Turns)-1 || st.Turns[i+1].Set != st.Turns[i].Set || st.Turns[i+1].Leg != st.Turns[i].Leg, 5),
-				cricketHistoryRow(v, st.Turns[i], cutThroat),
-			)
-		}
-		return historyPanel(m.Fragment(
-			h.Thead{Class: "text-left text-xs uppercase tracking-wider text-white/50"}.With(
-				h.Tr{}.With(
-					h.Th{Class: "py-2 font-semibold", Text: t.Round()},
-					h.Th{Class: "py-2 font-semibold", Text: t.Player()},
-					h.Th{Class: "py-2 font-semibold", Text: t.Darts()},
-					h.Th{Class: "py-2 text-right font-semibold", Text: t.Marks()},
-					h.Th{Class: "py-2 text-right font-semibold"}.With(heading),
-				),
+// legSeparator heads the visits of a leg in the history.
+func legSeparator(t Texts, v service.GameView, set, leg, columns int) h.Tr {
+	st := v.Common()
+	var value m.Component = m.Fragment()
+	if v.Game.Sets > 1 {
+		value = m.Fragment(
+			h.Span{Class: "text-sky-300"}.With(
+				h.Text(t.SetN(set)),
+				durationTag(setDuration(st, set, leg)),
 			),
-			h.Tbody{Class: "divide-y divide-white/5"}.With(rows...),
-		))
-	})
-}
-
-func cricketHistoryRow(v service.GameView, t cricket.Turn, cutThroat bool) m.Component {
-	return m.WithContext(func(ctx context.Context) m.Component {
-		return h.Tr{}.With(
-			h.Td{Class: "py-2 text-white/50", Text: strconv.Itoa(t.Round)},
-			h.Td{Class: "py-2 font-semibold", Text: playerName(ctx, v, t.PlayerID)},
-			h.Td{Class: "py-2"}.With(turnDartsList(v, t.Darts, t.Complete)),
-			h.Td{Class: "py-2 text-right", Text: strconv.Itoa(sum(t.Marks))},
-			h.Td{Class: "py-2 text-right"}.With(
-				h.Span{
-					Class: h.ClassIf(t.Points > 0 && !cutThroat, "font-number text-lg font-extrabold text-amber-300"),
-					Text:  strconv.Itoa(t.Points),
-				},
-			),
+			h.Text(" "),
+			h.Text("·"),
 		)
-	})
-}
-
-// legSeparator heads the turns of a leg in the history (newest first), with more than one leg or set to win.
-func legSeparator(v service.GameView, set, leg int, first bool, columns int) m.Component {
-	return m.WithContext(func(ctx context.Context) m.Component {
-		t := T(ctx)
-		if (v.Game.Legs > 1 || v.Game.Sets > 1) && first {
-			st := v.Common()
-			var value m.Component = m.Fragment()
-			if v.Game.Sets > 1 {
-				value = m.Fragment(
-					h.Span{Class: "text-sky-300"}.With(
-						h.Text(t.SetN(set)),
-						durationTag(setDuration(st, set, leg)),
-					),
-					h.Text(" "),
-					h.Text("·"),
-				)
-			}
-			return h.Tr{}.With(
-				h.Td{
-					ColSpan: new(uint(columns)),
-					Class:   "pt-4 pb-1 font-display text-lg font-extrabold uppercase tracking-wider text-amber-300",
-				}.With(
-					value,
-					h.Text(t.LegN(leg)),
-					durationTag(st.Times.Leg(set, leg).Duration()),
-				),
-			)
-		}
-		return m.Fragment()
-	})
+	}
+	return h.Tr{}.With(
+		h.Td{
+			ColSpan: new(uint(columns)),
+			Class:   "pt-4 pb-1 font-display text-lg font-extrabold uppercase tracking-wider text-amber-300",
+		}.With(
+			value,
+			h.Text(t.LegN(leg)),
+			durationTag(st.Times.Leg(set, leg).Duration()),
+		),
+	)
 }
 
 // durationTag shows how long a finished leg or set took, nothing while it goes on.
@@ -1837,7 +1728,7 @@ func bullOffPanel(v service.GameView, p progress, keypad bool) m.Component {
 						h.Span{Class: "font-semibold", Text: playerName(ctx, v, b.PlayerID)},
 						h.Span{Class: "flex items-center gap-2"}.With(
 							h.Span{Class: "text-sm text-white/50", Text: bullOffDistance(t, v.Darts[b.Entry])},
-							dartLink(v, v.Darts[b.Entry]),
+							dartLink(t, v, v.Darts[b.Entry]),
 						),
 					),
 				)
