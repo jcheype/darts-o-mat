@@ -4,7 +4,6 @@
  */
 @import "tailwindcss" source(none);
 @source "./*.go";
-@source "../../../cam/camui/*.templ";
 @source "../../../cam/camui/*.go";
 
 @font-face {
