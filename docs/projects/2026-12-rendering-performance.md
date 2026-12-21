@@ -1,0 +1,88 @@
+# Simplify the migrated views and reduce rendering costs
+
+**Goal** — Render the same board with less work, especially late in a game.
+Separate changes to the views, htmlements and game-log lookups so we can
+attribute each improvement. The companion plan is in `htmlements/PLAN.md`
+under “Spielhistorie nach der Migration”.
+
+## Baseline
+
+Run from the repository root with the pinned dependency. Compare the same
+machine and Go version. Use separate checkouts for historical revisions.
+
+```sh
+GOWORK=off go test -run '^$' -bench 'BenchmarkTargetGames/around_the_clock/.*/render' -cpu=1 -count=3 -benchtime=500ms -benchmem ./internal/server/frontend/view
+```
+
+Median on 2026-12-21. [BenchmarkTargetGames](../../internal/server/frontend/view/targetgames_bench_test.go)
+renders the full board with the keypad to `io.Discard`. Replay is separate.
+
+| Around the Clock | templ `e530ff6` | htmlements `20b6899` | Temporary overlay |
+|---|---:|---:|---:|
+| 2 rounds | 210 µs | 389 µs | 375 µs |
+| 100 rounds | 2.97 ms | 5.49 ms | 4.75 ms |
+| 100 rounds, MB/op | 1.00 | 2.51 | 1.94 |
+| 100 rounds, allocs/op | 14,783 | 20,657 | 17,246 |
+
+At 100 rounds the history table body accounted for about 85% of CPU samples,
+anchor rendering for 32% and allocation for 38%. These cumulative costs overlap.
+The overlay passed frontend tests and cut time by 13% and bytes by 23% at
+100 rounds. It combined several changes and was not committed.
+
+## 1. Simplify the views first
+
+- [ ] Reproduce the overlay in [game.go](../../internal/server/frontend/view/game.go).
+  Pass `Texts` to `dartLink` and the existing context to history rows rather
+  than capturing a `GameView` in a `WithContext` callback per dart or row.
+  Build the short list of darts directly and skip unused leg separators before
+  creating components. Apply the same pattern to X01, training, cricket and
+  free throw, including shared callers such as bull-off.
+- [ ] Review the migration patterns in both frontends. The initial inventory
+  found 108 `WithContext` calls and 93 empty fragment initializers. Keep
+  context at render boundaries; use `m.If` for cheap optional children and
+  ordinary Go branches for expensive or unsafe expressions. Avoid building
+  empty rows only to append them.
+- [ ] Replace former slot wrappers where useful: let `historyPanel` accept
+  children directly instead of requiring `historyPanel(m.Fragment(...))`.
+  Use `Text` for plain strings such as `c.Scale + " px/mm"` in the
+  [camera UI](../../internal/cam/camui/views.go). Preserve inline spacing.
+- [ ] Separate game history, input, board and player views by responsibility.
+  Group camera views by workflow. Keep file moves separate from timing changes.
+
+### Would a lazy `IfFn` help?
+
+Go evaluates `build()` before `m.If(show, build())`. A callback could skip
+that work when hidden. An ordinary `if` does the same without capturing a
+closure. `gameStats` already defers its expensive work with `m.WithContext`;
+`targetHistory` builds rows immediately, but the hidden case has zero turns.
+Neither explains the cost of 200 visible turns.
+
+- [ ] Prefer `if` for now. Collect cases where an inline builder would make
+  real views clearer. In htmlements compare `if`, `m.If` and a prototype
+  `IfFn` for both outcomes, including eager lists and deferred components.
+  Require identical output, zero builder calls when hidden, one at construction
+  when shown and no material overhead versus `if` before adopting a new API.
+
+## 2. Measure again
+
+- [ ] Repeat the baseline and both disciplines of `BenchmarkTargetGames`.
+  Profile the 100-round render with `-benchtime=3s -cpuprofile` and
+  `-memprofile`, inspect CPU and `alloc_space` with `go tool pprof`.
+  Record medians, bytes and allocations for short and long games.
+- [ ] Compare rendered HTML in English and German, including leg boundaries,
+  editing permissions, HTMX attributes, inline text and escaping. Run
+  `make generate`, `GOWORK=off go test ./...` and `GOWORK=off go vet ./...`.
+
+## 3. Isolate remaining library costs
+
+- [ ] In htmlements, measure attribute buffer growth, URL parsing and HTMX
+  extension buffers and duplicate checks independently. Preserve validation
+  and escaping. Compare library revisions against the same application commit.
+
+## 4. Address game-log lookup separately
+
+- [ ] [mayEditDart](../../internal/server/frontend/view/helpers.go) searches
+  the log by ID for each dart. Measure passing an existing index or building
+  one lookup per render. Keep `GameView.MayEdit` authoritative and cover
+  takeouts, missing IDs, bots, other players and completed games. Compare
+  short and long histories before retaining an index.
