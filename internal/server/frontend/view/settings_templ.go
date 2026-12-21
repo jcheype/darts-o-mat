@@ -180,7 +180,7 @@ func Settings(acc account.Account, p player.Player, guests []player.Player, last
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "</p> <form method=\"post\" action=\"/settings/color\" onchange=\"this.submit()\" class=\"mt-4 flex flex-wrap items-center gap-3\"><label class=\"cursor-pointer\"><input type=\"radio\" name=\"color\" value=\"\" class=\"peer sr-only\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "</p> <form method=\"post\" action=\"/settings/color\" data-submit-on-change class=\"mt-4 flex flex-wrap items-center gap-3\"><label class=\"cursor-pointer\"><input type=\"radio\" name=\"color\" value=\"\" class=\"peer sr-only\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -1071,7 +1071,7 @@ func Settings(acc account.Account, p player.Player, guests []player.Player, last
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 76, "</p> <form method=\"post\" action=\"/settings/invisible\" onchange=\"this.submit()\" class=\"mt-4 flex flex-wrap items-center gap-3\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 76, "</p> <form method=\"post\" action=\"/settings/invisible\" data-submit-on-change class=\"mt-4 flex flex-wrap items-center gap-3\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -1333,7 +1333,7 @@ func Settings(acc account.Account, p player.Player, guests []player.Player, last
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 95, "\" onsubmit=\"return confirm(this.dataset.confirm)\">")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 95, "\">")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -1762,7 +1762,7 @@ func Settings(acc account.Account, p player.Player, guests []player.Player, last
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 125, "\" onsubmit=\"return confirm(this.dataset.confirm)\" class=\"mt-4 flex flex-wrap items-center gap-3\">")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 125, "\" class=\"mt-4 flex flex-wrap items-center gap-3\">")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}

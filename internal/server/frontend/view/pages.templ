@@ -111,7 +111,7 @@ templ Admin(user string, m AdminModel) {
 								<span class="font-display text-2xl font-semibold uppercase">{ a.Username }</span>
 								// The last admin can't give up the role, so there is no button.
 								if len(m.Admins) > 1 {
-									<form method="post" action="/admin/admins" data-confirm={ T(ctx).RemoveAdminConfirm(a.Username) } onsubmit="return confirm(this.dataset.confirm)">
+									<form method="post" action="/admin/admins" data-confirm={ T(ctx).RemoveAdminConfirm(a.Username) }>
 										<input type="hidden" name="username" value={ a.Username }/>
 										<input type="hidden" name="admin" value="false"/>
 										<button type="submit" class={ btnDanger, btnSmall }>{ T(ctx).RemoveAdmin() }</button>
@@ -229,7 +229,7 @@ templ adminAccounts(m AdminModel) {
 										}
 									</button>
 								</form>
-								<form method="post" action={ templ.URL("/admin/accounts/" + strconv.FormatInt(a.ID, 10) + "/delete") } data-confirm={ T(ctx).DeleteOtherAccountConfirm(a.Username) } onsubmit="return confirm(this.dataset.confirm)">
+								<form method="post" action={ templ.URL("/admin/accounts/" + strconv.FormatInt(a.ID, 10) + "/delete") } data-confirm={ T(ctx).DeleteOtherAccountConfirm(a.Username) }>
 									<input type="hidden" name="q" value={ m.Search }/>
 									<button type="submit" class={ btnDanger, btnSmall }>{ T(ctx).Delete() }</button>
 								</form>

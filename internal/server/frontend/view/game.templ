@@ -182,7 +182,7 @@ templ lobby(v service.GameView, errMsg string) {
 // its own: afterwards the page shows the game, or the start page from the lobby.
 templ leaveButton(v service.GameView) {
 	{{ label, confirm := leaveTexts(T(ctx), v) }}
-	<form method="post" action={ templ.URL(gameURL(v.Game.ID, "/leave")) } data-confirm={ confirm } onsubmit="return confirm(this.dataset.confirm)">
+	<form method="post" action={ templ.URL(gameURL(v.Game.ID, "/leave")) } data-confirm={ confirm }>
 		<button type="submit" class="rounded-full border border-board-red/50 px-3 py-1 text-sm font-semibold text-red-300 transition hover:bg-board-red/20">{ label }</button>
 	</form>
 }

@@ -60,7 +60,7 @@ templ TournamentBody(v service.TournamentView, failed Alert) {
 				@tournamentStats(v)
 			}
 			if !v.Invited && !v.HasLeft && !v.State.Over && !v.Tournament.Aborted() {
-				<form method="post" action={ templ.URL(tournamentURL(v.Tournament.ID, "/leave")) } data-confirm={ T(ctx).LeaveTournamentConfirm() } onsubmit="return confirm(this.dataset.confirm)">
+				<form method="post" action={ templ.URL(tournamentURL(v.Tournament.ID, "/leave")) } data-confirm={ T(ctx).LeaveTournamentConfirm() }>
 					<button type="submit" class={ btnDanger, btnSmall }>{ T(ctx).LeaveTournament() }</button>
 				</form>
 			}

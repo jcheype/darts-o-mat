@@ -270,7 +270,7 @@ func TestTrainingRulesAcrossPages(t *testing.T) {
 			}
 			check(site.do("GET", path, nil), http.StatusOK, tc.ascending, tc.afterStep)
 			check(site.do("GET", home, nil), http.StatusOK, `name="order" value="ascending" checked`,
-				`name="after_hits" min="0" max="100" required value="1"`, `id="training-skips" name="multiplier_skips" value="on" checked`)
+				`name="after_hits" min="0" max="100" required value="1"`, `id="training-skips"`, `name="multiplier_skips" value="on" checked`)
 			check(site.do("POST", path+"/start", nil), http.StatusSeeOther)
 			check(site.do("GET", path+"/keypad", nil), http.StatusOK, tc.skipHint, "T1")
 

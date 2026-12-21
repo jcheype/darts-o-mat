@@ -3,27 +3,17 @@ package view
 import (
 	"context"
 	"fmt"
-	"io"
 
-	"github.com/a-h/templ"
 	"github.com/sj14/darts-o-mat/internal/server/service"
 	m "github.com/sj14/htmlements"
 	h "github.com/sj14/htmlements/html"
 	"github.com/sj14/htmlements/htmx"
 )
 
-// withChildren fills a templ slot from a Go view.
-func withChildren(parent templ.Component, children ...m.Component) m.Component {
-	content := m.Fragment(children...)
-	return m.ComponentFunc(func(ctx context.Context, w io.Writer) error {
-		return parent.Render(templ.WithChildren(ctx, content), w)
-	})
-}
-
 func Friends(user string, list service.FriendList, errMsg, info string) m.Component {
 	return m.WithContext(func(ctx context.Context) m.Component {
 		t := T(ctx)
-		return withChildren(layout(t.NavFriends(), user),
+		return pageLayout(ctx, t.NavFriends(), user,
 			h.Div{Class: "mx-auto flex max-w-3xl flex-col gap-6"}.With(
 				h.Div{}.With(
 					pageTitle(t.NavFriends(), t.FriendsHint()),
@@ -35,7 +25,7 @@ func Friends(user string, list service.FriendList, errMsg, info string) m.Compon
 							Name:           "username",
 							Class:          inputClass,
 							Placeholder:    t.Username(),
-							AriaLabel:      t.Username(),
+							Aria:           &h.Aria{Label: t.Username()},
 							Autocapitalize: "none",
 							Required:       true,
 						},
@@ -44,7 +34,7 @@ func Friends(user string, list service.FriendList, errMsg, info string) m.Compon
 				),
 
 				m.If(len(list.Incoming) > 0,
-					withChildren(panel("border-sky-400/50 [--glow-color:var(--color-sky-400)] animate-glow"),
+					panelSection("border-sky-400/50 [--glow-color:var(--color-sky-400)] animate-glow").With(
 						sectionTitle(t.RequestsToYou()),
 						friendRows(list.Incoming,
 							friendAction{"accept", t.AcceptRequest(), btnPrimary},
@@ -63,7 +53,7 @@ func Friends(user string, list service.FriendList, errMsg, info string) m.Compon
 						Swap:    htmx.OuterHTML,
 					},
 				}.With(
-					withChildren(panel(""),
+					panelSection("").With(
 						sectionTitle(t.YourFriends()),
 						m.If(len(list.Friends) == 0, h.P{Class: "text-white/50", Text: t.NoFriendsYet()}),
 						m.If(len(list.Friends) > 0,
@@ -73,7 +63,7 @@ func Friends(user string, list service.FriendList, errMsg, info string) m.Compon
 				),
 
 				m.If(len(list.Outgoing) > 0,
-					withChildren(panel(""),
+					panelSection("").With(
 						sectionTitle(t.SentRequests()),
 						friendRows(list.Outgoing, friendAction{"remove", t.WithdrawRequest(), btnSecondary}),
 					),

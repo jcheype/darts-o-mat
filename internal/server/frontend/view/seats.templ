@@ -109,7 +109,6 @@ templ lobbySeatRow(m lobbyModel, s lobbySeat) {
 				action={ templ.URL(m.url("/players/" + strconv.FormatInt(s.player.ID, 10) + "/remove")) }
 				if m.lastOfMine(s) {
 					data-confirm={ m.leaveConfirm }
-					onsubmit="return confirm(this.dataset.confirm)"
 				}
 			>
 				@seatRemoveButton(T(ctx).RemoveFromLobby())
