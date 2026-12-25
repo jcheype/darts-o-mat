@@ -374,6 +374,7 @@ func (textsFR) HitRate() string     { return "Taux de réussite" }
 func (textsFR) Multiplier() string  { return "Multiplicateur" }
 func (textsFR) Single() string      { return "Simple" }
 func (textsFR) Dartboard() string   { return "Cible" }
+func (textsFR) HeatNoDarts() string { return "Aucune fléchette repérée par les caméras" }
 func (textsFR) Miss() string        { return "Raté" }
 func (textsFR) Hit() string         { return "Touché" }
 func (textsFR) OtherNumber() string { return "Saisir un autre numéro" }

@@ -1,6 +1,7 @@
 // The heatmap of the player who is up on the game page's board (toggleHeat, [data-heat],
-// hidden at first): space shows or hides it, and so does a click or touch on a board that
-// takes no darts ([data-heat-click]; where a click enters a dart, only space). The choice
+// hidden at first): the key C (carte) shows or hides it, and so does a click or touch on a
+// board that takes no darts ([data-heat-click]; where a click enters a dart, only the key).
+// Not space: after a click on a button (full screen, sound) space presses that button again. The choice
 // stays while the page is open, also across the board's live updates.
 (() => {
   "use strict";
@@ -20,11 +21,9 @@
   }
 
   document.addEventListener("keydown", (e) => {
-    if (e.code !== "Space" || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
-    // Space keeps its own meaning in fields and on buttons and links.
-    if (e.target.closest("input, textarea, select, button, a, [contenteditable]")) return;
-    // On the game page space never scrolls (the board stays put, e.g. in full screen), also
-    // while there is no heatmap to show yet.
+    if (e.key.toLowerCase() !== "c" || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
+    // Typing a C in a field stays typing.
+    if (e.target.closest("input, textarea, select, [contenteditable]")) return;
     if (!document.getElementById("board")) return;
     e.preventDefault();
     toggle();

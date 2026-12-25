@@ -367,6 +367,7 @@ func (textsEN) Triple() string      { return "Triple" }
 func (textsEN) Bull() string        { return "Bull" }
 func (textsEN) Bullseye() string    { return "Bullseye" }
 func (textsEN) Dartboard() string   { return "Dartboard" }
+func (textsEN) HeatNoDarts() string { return "No dart located by the cameras yet" }
 func (textsEN) Miss() string        { return "Miss" }
 func (textsEN) Hit() string         { return "Hit" }
 func (textsEN) OtherNumber() string { return "Enter another number" }

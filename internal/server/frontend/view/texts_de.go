@@ -355,6 +355,7 @@ func (textsDE) HitRate() string     { return "Trefferquote" }
 func (textsDE) Multiplier() string  { return "Multiplikator" }
 func (textsDE) Double() string      { return "Doppel" }
 func (textsDE) Dartboard() string   { return "Dartscheibe" }
+func (textsDE) HeatNoDarts() string { return "Noch kein Dart von den Kameras erkannt" }
 func (textsDE) Miss() string        { return "Daneben" }
 func (textsDE) Hit() string         { return "Treffer" }
 func (textsDE) OtherNumber() string { return "Andere Zahl eintragen" }

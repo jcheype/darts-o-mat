@@ -252,6 +252,7 @@ type Texts interface {
 	Bull() string
 	Bullseye() string
 	Dartboard() string
+	HeatNoDarts() string
 	Miss() string
 	Hit() string
 	OtherNumber() string
