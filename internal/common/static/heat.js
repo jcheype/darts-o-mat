@@ -23,8 +23,10 @@
     if (e.code !== "Space" || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
     // Space keeps its own meaning in fields and on buttons and links.
     if (e.target.closest("input, textarea, select, button, a, [contenteditable]")) return;
-    if (!document.querySelector("[data-heat]")) return;
-    e.preventDefault(); // no scrolling
+    // On the game page space never scrolls (the board stays put, e.g. in full screen), also
+    // while there is no heatmap to show yet.
+    if (!document.getElementById("board")) return;
+    e.preventDefault();
     toggle();
   });
 
