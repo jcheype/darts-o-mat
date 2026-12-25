@@ -199,3 +199,31 @@ func TestAbortedGameIsNotRecentAndCanBeDeleted(t *testing.T) {
 		t.Errorf("the deleted game: got %v, want ErrNotFound", err)
 	}
 }
+
+// A game with a guest deleted since can still be deleted: that player belongs to nobody.
+func TestDeleteGameWithDeletedGuest(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	s := newBotService(t)
+	anna := register(t, s, "anna")
+	guest, err := s.CreateGuest(ctx, anna, "Gast")
+	if err != nil {
+		t.Fatal(err)
+	}
+	g, err := createGame(ctx, s, anna, quick(anna.PlayerID, guest.ID), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.AddDart(ctx, anna, g.Game.ID, d20); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.DeleteGuest(ctx, anna, guest.ID); err != nil {
+		t.Fatal(err)
+	}
+	if v, err := s.Game(ctx, anna, g.Game.ID); err != nil || !v.MayDelete() {
+		t.Fatalf("a finished game with a deleted guest: may delete %v, %v; want true", v.MayDelete(), err)
+	}
+	if err := s.DeleteGame(ctx, anna, g.Game.ID); err != nil {
+		t.Errorf("delete a finished game with a deleted guest: %v", err)
+	}
+}

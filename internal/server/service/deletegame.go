@@ -13,19 +13,29 @@ var ErrNotDeletable = fmt.Errorf("%w: the game can't be deleted", ErrForbidden)
 // MayDelete reports whether the viewer may delete the game (DeleteGame), the one place of
 // the rule: nothing is running anymore (it is over or was aborted, so a game in the lobby
 // or a running one is left first), it isn't a match of a tournament, and every
-// participant is the viewer's own player, one of its guests or a bot, so nobody else's
-// games and statistics change. A deleted player belongs to nobody, so a game with one
-// can't be deleted.
+// participant is the viewer's own player, one of its guests, a bot or a deleted player
+// (a guest deleted since, or an account that is gone: nobody sees their statistics
+// anymore), so no other account's games and statistics change.
 func (v GameView) MayDelete() bool {
 	if !v.Finished() || v.Game.TournamentID != nil {
 		return false
 	}
 	for _, p := range v.Game.Participants {
-		if !v.IsMine(p.PlayerID) && !v.Game.IsBot(p.PlayerID) {
+		if !v.IsMine(p.PlayerID) && !v.Game.IsBot(p.PlayerID) && !v.isDeletedPlayer(p.PlayerID) {
 			return false
 		}
 	}
 	return true
+}
+
+// isDeletedPlayer reports whether a player of the game was deleted (player.Player.Deleted).
+func (v GameView) isDeletedPlayer(playerID int64) bool {
+	for _, p := range v.Players {
+		if p.ID == playerID {
+			return p.Deleted()
+		}
+	}
+	return false
 }
 
 // DeleteGame deletes a game of the account with its darts, results and everything else
