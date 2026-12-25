@@ -108,8 +108,9 @@ func TestBoardShowsTheHeatmapOfFreeThrow(t *testing.T) {
 		t.Fatal(err)
 	}
 	v := service.GameView{Game: game.Game{Settings: game.Settings{Mode: game.ModeX01}}, State: st, Darts: log.Entries}
-	if strings.Contains(render(v), heat) {
-		t.Error("X01 with a positioned dart: a heatmap on the board")
+	// In a game with a winner the heatmap is there, but hidden until heat.js shows it.
+	if x01Board := render(v); !strings.Contains(x01Board, `<g data-heat class="hidden">`) || !strings.Contains(x01Board, heat) {
+		t.Error("X01 with a positioned dart: no hidden heatmap on the board")
 	}
 }
 

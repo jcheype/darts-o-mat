@@ -223,6 +223,18 @@ func boardHeat(v service.GameView, p progress) (stats.Heat, bool) {
 	return h, h.Darts > 0
 }
 
+// toggleHeat is the heatmap of the player who is up that the board of a game with a winner
+// shows on request (heat.js: space, or a click on a board that takes no darts), hidden at
+// first; boardHeat shows it for good in a game without a winner. False there, when nobody is
+// up, and while that player has no dart with a position in this game.
+func toggleHeat(v service.GameView, p progress) (stats.Heat, bool) {
+	if v.Game.Mode.NoWinner() || p.CurrentPlayerID == nil {
+		return stats.Heat{}, false
+	}
+	h := gameHeat(v, *p.CurrentPlayerID)
+	return h, h.Darts > 0
+}
+
 func modeName(t Texts, g game.Settings) string {
 	switch g.Mode {
 	case game.ModeX01:
