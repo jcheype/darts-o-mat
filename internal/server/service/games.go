@@ -37,6 +37,16 @@ func (s *Service) ListGames(ctx context.Context, acc account.Account, limit int)
 	return s.views(ctx, acc, games)
 }
 
+// ListRecentGames is ListGames without the aborted games, for the start page: they don't
+// count anywhere.
+func (s *Service) ListRecentGames(ctx context.Context, acc account.Account, limit int) ([]GameView, error) {
+	games, err := s.store.ListRecentGames(ctx, acc.ID, acc.PlayerID, limit)
+	if err != nil {
+		return nil, err
+	}
+	return s.views(ctx, acc, games)
+}
+
 // abortGame marks the game as aborted and tells its subscribers. The caller holds the lock (s.lock).
 func (s *Service) abortGame(ctx context.Context, g *game.Game) error {
 	now := s.now()

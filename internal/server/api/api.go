@@ -69,6 +69,7 @@ func (a *API) Routes() http.Handler {
 		r.Get("/games", a.listGames)
 		r.Post("/games", a.createGame)
 		r.Get("/games/{id}", a.getGame)
+		r.Delete("/games/{id}", a.deleteGame)
 		r.Post("/games/{id}/darts", a.addDart)
 		r.Delete("/games/{id}/darts/last", a.undoDart)
 		r.Put("/games/{id}/darts/{dartID}", a.editDart)
@@ -313,6 +314,16 @@ func (a *API) setBoardWarnings(w http.ResponseWriter, r *http.Request) {
 func (a *API) listGames(w http.ResponseWriter, r *http.Request) {
 	games, err := a.svc.ListGames(r.Context(), auth.Account(r.Context()), 50)
 	respond(w, http.StatusOK, games, err)
+}
+
+// deleteGame deletes a game that is over or aborted with its darts and results, see
+// service.GameView.MayDelete.
+func (a *API) deleteGame(w http.ResponseWriter, r *http.Request) {
+	id, ok := urlID(w, r, "id")
+	if !ok {
+		return
+	}
+	respondEmpty(w, a.svc.DeleteGame(r.Context(), auth.Account(r.Context()), id))
 }
 
 // createRequest is the body to create a game or a tournament in its lobby, with the

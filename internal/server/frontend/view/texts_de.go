@@ -245,6 +245,10 @@ func (textsDE) DeleteGuest() string   { return "Löschen" }
 func (textsDE) DeleteGuestConfirm(name string) string {
 	return "Den Gast " + name + " löschen? Seine Spiele bleiben erhalten, er wird dort als gelöschter Spieler angezeigt."
 }
+func (textsDE) DeleteGame() string { return "Löschen" }
+func (textsDE) DeleteGameConfirm() string {
+	return "Dieses Spiel endgültig löschen? Seine Darts und Statistiken werden entfernt."
+}
 func (textsDE) ErrGuestBusy() string {
 	return "Dieser Gast nimmt an einem laufenden Spiel oder Turnier teil. Beende oder brich es zuerst ab."
 }

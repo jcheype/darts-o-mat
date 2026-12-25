@@ -131,6 +131,32 @@ func (c *Controller) leaveGame(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// deleteGame deletes a finished game from the start page's list of recent games (the ✕,
+// htmx) and answers with the list again. A game that can't be deleted (anymore) isn't
+// deleted; the list shows what is left.
+func (c *Controller) deleteGame(w http.ResponseWriter, r *http.Request) {
+	id, ok := urlID(w, r, "id")
+	if !ok {
+		return
+	}
+	acc := auth.Account(r.Context())
+	err := c.svc.DeleteGame(r.Context(), acc, id)
+	switch {
+	case isNotFound(err):
+		http.NotFound(w, r)
+		return
+	case err != nil && !errors.Is(err, service.ErrNotDeletable):
+		serverError(w, err)
+		return
+	}
+	games, err := c.svc.ListRecentGames(r.Context(), acc, recentGames)
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+	render(w, r, http.StatusOK, view.RecentGames(games))
+}
+
 // rematch starts the rematch of a finished game, or joins the one another player started,
 // and shows it.
 func (c *Controller) rematch(w http.ResponseWriter, r *http.Request) {

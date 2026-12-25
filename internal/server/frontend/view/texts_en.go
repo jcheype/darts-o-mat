@@ -254,6 +254,10 @@ func (textsEN) DeleteGuest() string   { return "Delete" }
 func (textsEN) DeleteGuestConfirm(name string) string {
 	return "Delete the guest " + name + "? Their games stay, with them shown as a deleted player."
 }
+func (textsEN) DeleteGame() string { return "Delete" }
+func (textsEN) DeleteGameConfirm() string {
+	return "Delete this game for good? Its darts and statistics are removed."
+}
 func (textsEN) ErrGuestBusy() string {
 	return "This guest takes part in a running game or tournament. Finish or abort it first."
 }

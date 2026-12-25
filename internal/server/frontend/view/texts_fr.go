@@ -256,6 +256,10 @@ func (textsFR) DeleteGuest() string   { return "Supprimer" }
 func (textsFR) DeleteGuestConfirm(name string) string {
 	return "Supprimer l’invité " + name + "\u00a0? Ses parties restent, avec lui affiché comme joueur supprimé."
 }
+func (textsFR) DeleteGame() string { return "Supprimer" }
+func (textsFR) DeleteGameConfirm() string {
+	return "Supprimer définitivement cette partie ? Ses fléchettes et ses statistiques seront effacées."
+}
 func (textsFR) ErrGuestBusy() string {
 	return "Cet invité participe à une partie ou à un tournoi en cours. Termine-le ou annule-le d’abord."
 }

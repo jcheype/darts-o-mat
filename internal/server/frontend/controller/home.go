@@ -18,6 +18,9 @@ import (
 	"github.com/sj14/darts-o-mat/internal/server/service"
 )
 
+// recentGames is how many games the start page lists.
+const recentGames = 10
+
 func (c *Controller) home(w http.ResponseWriter, r *http.Request) {
 	c.renderHome(w, r, http.StatusOK, game.Mode(r.URL.Query().Get("mode")), view.Alert{}, nil)
 }
@@ -65,7 +68,7 @@ func (c *Controller) renderHome(w http.ResponseWriter, r *http.Request, status i
 		serverError(w, err)
 		return
 	}
-	if m.Games, err = c.svc.ListGames(ctx, m.Account, 10); err != nil {
+	if m.Games, err = c.svc.ListRecentGames(ctx, m.Account, recentGames); err != nil {
 		serverError(w, err)
 		return
 	}

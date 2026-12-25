@@ -99,7 +99,7 @@ templ lobbySeatRow(m lobbyModel, s lobbySeat) {
 			<span class="animate-pulse rounded-full bg-amber-400/20 px-3 py-1 text-sm text-amber-300">{ T(ctx).Invited() }</span>
 			if m.canPlay {
 				<form method="post" action={ templ.URL(m.url("/invitations/" + strconv.FormatInt(s.player.ID, 10) + "/withdraw")) }>
-					@seatRemoveButton(T(ctx).Uninvite())
+					@removeButton(T(ctx).Uninvite())
 				</form>
 			}
 		} else if s.mine && m.canPlay {
@@ -112,16 +112,10 @@ templ lobbySeatRow(m lobbyModel, s lobbySeat) {
 					onsubmit="return confirm(this.dataset.confirm)"
 				}
 			>
-				@seatRemoveButton(T(ctx).RemoveFromLobby())
+				@removeButton(T(ctx).RemoveFromLobby())
 			</form>
 		}
 	</li>
-}
-
-// seatRemoveButton is the ✕ at the end of a seat that takes the player out or withdraws
-// the invitation; label says which.
-templ seatRemoveButton(label string) {
-	<button type="submit" class="rounded-full px-2 py-1 text-white/40 transition hover:bg-board-red/30 hover:text-red-300" title={ label } aria-label={ label }>✕</button>
 }
 
 // seatBoardSelect is boardSelect with the seat's board selected.

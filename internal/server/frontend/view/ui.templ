@@ -102,6 +102,12 @@ templ checkbox(id, name, value string, checked bool) {
 	</label>
 }
 
+// removeButton is a ✕ that takes something away, e.g. a seat or a game; label says what. It
+// submits its form, or sends htmx's request.
+templ removeButton(label string) {
+	<button type="submit" class="rounded-full px-2 py-1 text-white/40 transition hover:bg-board-red/30 hover:text-red-300" title={ label } aria-label={ label }>✕</button>
+}
+
 // statusBadge is a small colored label, e.g. the state of a game.
 templ statusBadge(text, colors string) {
 	<span class={ "rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider", colors }>{ text }</span>

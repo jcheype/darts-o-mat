@@ -111,8 +111,17 @@ func (store *Store) GetRematch(ctx context.Context, gameID int64) (game.Game, er
 // ListGames returns the most recent games with a player of the account (its own player
 // or one of its guests), newest first. A limit of 0 returns all of them.
 func (store *Store) ListGames(ctx context.Context, accountID, playerID int64, limit int) ([]game.Game, error) {
+	return store.listGames(ctx, accountID, playerID, limit)
+}
+
+// ListRecentGames is ListGames without the aborted games, which don't count anywhere.
+func (store *Store) ListRecentGames(ctx context.Context, accountID, playerID int64, limit int) ([]game.Game, error) {
+	return store.listGames(ctx, accountID, playerID, limit, ant.IsNull(&gameCols.AbortedAt))
+}
+
+func (store *Store) listGames(ctx context.Context, accountID, playerID int64, limit int, also ...ant.Cond) ([]game.Game, error) {
 	db := databaseOf(store)
-	q := db.Games.Where(db.gamesOf(accountID, playerID)).OrderByDesc(&gameCols.ID)
+	q := db.Games.Where(append(also, db.gamesOf(accountID, playerID))...).OrderByDesc(&gameCols.ID)
 	if limit > 0 {
 		q = q.Limit(limit)
 	}
@@ -252,6 +261,40 @@ func (store *Store) RemoveParticipant(ctx context.Context, gameID, playerID int6
 			return err
 		}
 		if _, err = tx.Games.Where(ant.Eq(&gameCols.ID, gameID)).Delete(ctx); err != nil {
+			return err
+		}
+		return deleteSettings(ctx, tx, g.Settings)
+	})
+}
+
+// DeleteGame deletes a game with everything that belongs only to it: its log, participants,
+// results, thumbs, the games players left and its settings row (unless a tournament still
+// uses it). The game that was its rematch keeps no pointer to it. ErrNotFound if there is no such game.
+func (store *Store) DeleteGame(ctx context.Context, id int64) error {
+	return databaseOf(store).Tx(ctx, func(tx *database) error {
+		g, err := tx.Games.Find(ctx, id)
+		if err != nil {
+			return notFound(err)
+		}
+		if _, err := tx.Games.Where(ant.Eq(&gameCols.RematchOf, &id)).Update(ctx, ant.Set(&gameCols.RematchOf, nil)); err != nil {
+			return err
+		}
+		if _, err := tx.Darts.Where(ant.Eq(&dartCols.GameID, id)).Delete(ctx); err != nil {
+			return err
+		}
+		if _, err := tx.GamePlayers.Where(ant.Eq(&gamePlayerCols.GameID, id)).Delete(ctx); err != nil {
+			return err
+		}
+		if _, err := tx.Results.Where(ant.Eq(&resultCols.GameID, id)).Delete(ctx); err != nil {
+			return err
+		}
+		if _, err := tx.Ratings.Where(ant.Eq(&ratingCols.GameID, id)).Delete(ctx); err != nil {
+			return err
+		}
+		if _, err := tx.Quits.Where(ant.Eq(&quitCols.Tournament, false), ant.Eq(&quitCols.TargetID, id)).Delete(ctx); err != nil {
+			return err
+		}
+		if _, err := tx.Games.Where(ant.Eq(&gameCols.ID, id)).Delete(ctx); err != nil {
 			return err
 		}
 		return deleteSettings(ctx, tx, g.Settings)

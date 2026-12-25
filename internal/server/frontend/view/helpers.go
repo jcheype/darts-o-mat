@@ -859,14 +859,6 @@ func abortedText(t Texts, g game.Game) string {
 	return t.GameAborted()
 }
 
-// abortedStatus is the badge for a game that ended without a winner, like abortedText.
-func abortedStatus(t Texts, g game.Game) string {
-	if g.Mode.NoWinner() {
-		return t.StatusEnded()
-	}
-	return t.StatusAborted()
-}
-
 // mayEditDart reports whether the viewer may correct the dart: it is one of their
 // players' (nobody corrects the darts of another account's player).
 func mayEditDart(v service.GameView, d throw.Dart) bool {

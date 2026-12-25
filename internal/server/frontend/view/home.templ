@@ -58,9 +58,7 @@ templ Home(m HomeModel) {
 						@tournamentList(m.Tournaments)
 					}
 				}
-				if len(m.Games) > 0 {
-					@recentGames(m.Games)
-				}
+				@RecentGames(m.Games)
 			</div>
 		</div>
 	}
@@ -137,32 +135,43 @@ templ answerInvitation(base string, boards []board.Board, required bool) {
 	</div>
 }
 
-templ recentGames(views []service.GameView) {
-	@panel("") {
-		@sectionTitle(T(ctx).RecentGames())
-		<ul class="-mx-2 flex flex-col gap-1">
-			for _, v := range views {
-				<li>
-					<a href={ templ.URL(gameURL(v.Game.ID, "")) } class="block rounded-2xl px-3 py-2.5 transition hover:bg-white/5">
-						<div class="flex items-center justify-between gap-2">
-							<span class="font-display text-xl font-semibold uppercase">{ modeLabel(T(ctx), v.Game.Settings) }</span>
-							switch  {
-								case v.Game.Aborted():
-									@statusBadge(abortedStatus(T(ctx), v.Game), "bg-white/10 text-white/50")
-								case !v.Started:
-									@statusBadge(T(ctx).StatusWaiting(), "bg-amber-400/20 text-amber-300")
-								case progressOf(v).GameOver:
-									@statusBadge(T(ctx).StatusOver(), "bg-board-cream/15 text-board-cream")
-								default:
-									@statusBadge(T(ctx).StatusRunning(), "bg-board-green/25 text-emerald-300")
+// RecentGames is the start page's list of the account's last games, without the aborted
+// ones, each with a ✕ to delete it where the account may (service.GameView.MayDelete). The
+// answer to a deletion is the list again. Without games it is an empty element, which
+// takes no room.
+templ RecentGames(views []service.GameView) {
+	<div id="recent-games" class="empty:hidden">
+		if len(views) > 0 {
+			@panel("") {
+				@sectionTitle(T(ctx).RecentGames())
+				<ul class="-mx-2 flex flex-col gap-1">
+					for _, v := range views {
+						<li class="flex items-center gap-1">
+							<a href={ templ.URL(gameURL(v.Game.ID, "")) } class="block min-w-0 flex-1 rounded-2xl px-3 py-2.5 transition hover:bg-white/5">
+								<div class="flex items-center justify-between gap-2">
+									<span class="font-display text-xl font-semibold uppercase">{ modeLabel(T(ctx), v.Game.Settings) }</span>
+									switch  {
+										case !v.Started:
+											@statusBadge(T(ctx).StatusWaiting(), "bg-amber-400/20 text-amber-300")
+										case progressOf(v).GameOver:
+											@statusBadge(T(ctx).StatusOver(), "bg-board-cream/15 text-board-cream")
+										default:
+											@statusBadge(T(ctx).StatusRunning(), "bg-board-green/25 text-emerald-300")
+									}
+								</div>
+								<div class="text-sm text-white/50">{ playerNames(ctx, v, v.Game.PlayerIDs()) }</div>
+							</a>
+							if v.MayDelete() {
+								<form hx-post={ gameURL(v.Game.ID, "/delete") } hx-target="#recent-games" hx-swap="outerHTML" hx-confirm={ T(ctx).DeleteGameConfirm() }>
+									@removeButton(T(ctx).DeleteGame())
+								</form>
 							}
-						</div>
-						<div class="text-sm text-white/50">{ playerNames(ctx, v, v.Game.PlayerIDs()) }</div>
-					</a>
-				</li>
+						</li>
+					}
+				</ul>
 			}
-		</ul>
-	}
+		}
+	</div>
 }
 
 // fieldset is a labeled group of form fields.
