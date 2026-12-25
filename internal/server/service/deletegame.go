@@ -48,6 +48,51 @@ func (s *Service) DeleteGame(ctx context.Context, acc account.Account, id int64)
 		return err
 	}
 	defer unlock()
+	return s.deleteGame(ctx, acc, id)
+}
+
+// AbortedGames are the aborted games of the account that it may delete (GameView.MayDelete):
+// the start page doesn't list them, but their darts still count in the heatmap.
+func (s *Service) AbortedGames(ctx context.Context, acc account.Account) ([]GameView, error) {
+	games, err := s.store.ListAbortedGames(ctx, acc.ID, acc.PlayerID)
+	if err != nil {
+		return nil, err
+	}
+	views, err := s.views(ctx, acc, games)
+	if err != nil {
+		return nil, err
+	}
+	deletable := views[:0]
+	for _, v := range views {
+		if v.MayDelete() {
+			deletable = append(deletable, v)
+		}
+	}
+	return deletable, nil
+}
+
+// DeleteAbortedGames deletes all aborted games the account may delete (AbortedGames), each
+// like DeleteGame, and returns how many.
+func (s *Service) DeleteAbortedGames(ctx context.Context, acc account.Account) (int, error) {
+	unlock, err := s.lock(ctx, "DeleteAbortedGames")
+	if err != nil {
+		return 0, err
+	}
+	defer unlock()
+	views, err := s.AbortedGames(ctx, acc)
+	if err != nil {
+		return 0, err
+	}
+	for i, v := range views {
+		if err := s.deleteGame(ctx, acc, v.Game.ID); err != nil {
+			return i, err
+		}
+	}
+	return len(views), nil
+}
+
+// deleteGame is DeleteGame for a caller that holds the lock.
+func (s *Service) deleteGame(ctx context.Context, acc account.Account, id int64) error {
 	v, err := s.loadView(ctx, acc, id)
 	if err != nil {
 		return err

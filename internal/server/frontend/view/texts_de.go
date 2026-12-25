@@ -249,6 +249,12 @@ func (textsDE) DeleteGame() string { return "Löschen" }
 func (textsDE) DeleteGameConfirm() string {
 	return "Dieses Spiel endgültig löschen? Seine Darts und Statistiken werden entfernt."
 }
+func (textsDE) DeleteAbortedGames(n int) string {
+	return strconv.Itoa(n) + " " + plural(n, "abgebrochenes Spiel", "abgebrochene Spiele") + " löschen"
+}
+func (textsDE) DeleteAbortedGamesConfirm(n int) string {
+	return strconv.Itoa(n) + " " + plural(n, "abgebrochenes Spiel", "abgebrochene Spiele") + " endgültig löschen? Ihre Darts verschwinden aus der Heatmap."
+}
 func (textsDE) ErrGuestBusy() string {
 	return "Dieser Gast nimmt an einem laufenden Spiel oder Turnier teil. Beende oder brich es zuerst ab."
 }

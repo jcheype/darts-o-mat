@@ -199,6 +199,8 @@ type Texts interface {
 	DeleteGuestConfirm(name string) string
 	DeleteGame() string
 	DeleteGameConfirm() string
+	DeleteAbortedGames(n int) string
+	DeleteAbortedGamesConfirm(n int) string
 	ErrGuestBusy() string
 	DeleteAccountTitle() string
 	DeleteAccountHint() string

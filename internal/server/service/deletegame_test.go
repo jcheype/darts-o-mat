@@ -227,3 +227,41 @@ func TestDeleteGameWithDeletedGuest(t *testing.T) {
 		t.Errorf("delete a finished game with a deleted guest: %v", err)
 	}
 }
+
+// The aborted games the account may delete are counted for the start page's button and
+// deleted all at once; a running game stays.
+func TestDeleteAbortedGames(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	s := newService(t)
+	anna := register(t, s, "anna")
+	guest, err := s.CreateGuest(ctx, anna, "Gast")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		g, err := createGame(ctx, s, anna, x01Game(anna.PlayerID, guest.ID), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.LeaveGame(ctx, anna, g.Game.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	running, err := createGame(ctx, s, anna, x01Game(anna.PlayerID, guest.ID), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if aborted, err := s.AbortedGames(ctx, anna); err != nil || len(aborted) != 2 {
+		t.Fatalf("aborted games = %d, %v; want 2", len(aborted), err)
+	}
+	if n, err := s.DeleteAbortedGames(ctx, anna); err != nil || n != 2 {
+		t.Fatalf("delete aborted games = %d, %v; want 2", n, err)
+	}
+	if aborted, _ := s.AbortedGames(ctx, anna); len(aborted) != 0 {
+		t.Errorf("aborted games after deleting = %d, want 0", len(aborted))
+	}
+	if _, err := s.Game(ctx, anna, running.Game.ID); err != nil {
+		t.Errorf("the running game: %v", err)
+	}
+}

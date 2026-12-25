@@ -260,6 +260,12 @@ func (textsFR) DeleteGame() string { return "Supprimer" }
 func (textsFR) DeleteGameConfirm() string {
 	return "Supprimer définitivement cette partie ? Ses fléchettes et ses statistiques seront effacées."
 }
+func (textsFR) DeleteAbortedGames(n int) string {
+	return "Supprimer " + plural(n, "la partie annulée", "les "+strconv.Itoa(n)+" parties annulées")
+}
+func (textsFR) DeleteAbortedGamesConfirm(n int) string {
+	return "Supprimer définitivement " + plural(n, "la partie annulée", "les "+strconv.Itoa(n)+" parties annulées") + "\u00a0? Leurs fléchettes disparaissent de la carte des impacts."
+}
 func (textsFR) ErrGuestBusy() string {
 	return "Cet invité participe à une partie ou à un tournoi en cours. Termine-le ou annule-le d’abord."
 }

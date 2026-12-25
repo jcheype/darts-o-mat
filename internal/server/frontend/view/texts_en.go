@@ -258,6 +258,12 @@ func (textsEN) DeleteGame() string { return "Delete" }
 func (textsEN) DeleteGameConfirm() string {
 	return "Delete this game for good? Its darts and statistics are removed."
 }
+func (textsEN) DeleteAbortedGames(n int) string {
+	return "Delete the " + strconv.Itoa(n) + " aborted " + plural(n, "game", "games")
+}
+func (textsEN) DeleteAbortedGamesConfirm(n int) string {
+	return "Delete the " + strconv.Itoa(n) + " aborted " + plural(n, "game", "games") + " for good? Their darts are removed from the heatmap."
+}
 func (textsEN) ErrGuestBusy() string {
 	return "This guest takes part in a running game or tournament. Finish or abort it first."
 }

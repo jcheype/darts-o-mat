@@ -119,6 +119,11 @@ func (store *Store) ListRecentGames(ctx context.Context, accountID, playerID int
 	return store.listGames(ctx, accountID, playerID, limit, ant.IsNull(&gameCols.AbortedAt))
 }
 
+// ListAbortedGames returns the aborted games with a player of the account, newest first.
+func (store *Store) ListAbortedGames(ctx context.Context, accountID, playerID int64) ([]game.Game, error) {
+	return store.listGames(ctx, accountID, playerID, 0, ant.IsNotNull(&gameCols.AbortedAt))
+}
+
 func (store *Store) listGames(ctx context.Context, accountID, playerID int64, limit int, also ...ant.Cond) ([]game.Game, error) {
 	db := databaseOf(store)
 	q := db.Games.Where(append(also, db.gamesOf(accountID, playerID))...).OrderByDesc(&gameCols.ID)

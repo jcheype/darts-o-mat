@@ -11,6 +11,7 @@ import (
 	"github.com/sj14/darts-o-mat/internal/common/dartboard"
 	"github.com/sj14/darts-o-mat/internal/common/sse"
 	"github.com/sj14/darts-o-mat/internal/server/auth"
+	"github.com/sj14/darts-o-mat/internal/server/domain/account"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/turn"
 	"github.com/sj14/darts-o-mat/internal/server/domain/throw"
 	"github.com/sj14/darts-o-mat/internal/server/frontend/view"
@@ -149,12 +150,33 @@ func (c *Controller) deleteGame(w http.ResponseWriter, r *http.Request) {
 		serverError(w, err)
 		return
 	}
+	c.renderRecentGames(w, r, acc)
+}
+
+// deleteAbortedGames deletes the account's aborted games (the button under the start page's
+// recent games, htmx) and answers with the list again.
+func (c *Controller) deleteAbortedGames(w http.ResponseWriter, r *http.Request) {
+	acc := auth.Account(r.Context())
+	if _, err := c.svc.DeleteAbortedGames(r.Context(), acc); err != nil {
+		serverError(w, err)
+		return
+	}
+	c.renderRecentGames(w, r, acc)
+}
+
+// renderRecentGames answers with the start page's list of recent games.
+func (c *Controller) renderRecentGames(w http.ResponseWriter, r *http.Request, acc account.Account) {
 	games, err := c.svc.ListRecentGames(r.Context(), acc, recentGames)
 	if err != nil {
 		serverError(w, err)
 		return
 	}
-	render(w, r, http.StatusOK, view.RecentGames(games))
+	aborted, err := c.svc.AbortedGames(r.Context(), acc)
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+	render(w, r, http.StatusOK, view.RecentGames(games, len(aborted)))
 }
 
 // rematch starts the rematch of a finished game, or joins the one another player started,

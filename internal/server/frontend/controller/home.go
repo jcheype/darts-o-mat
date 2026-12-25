@@ -72,6 +72,12 @@ func (c *Controller) renderHome(w http.ResponseWriter, r *http.Request, status i
 		serverError(w, err)
 		return
 	}
+	aborted, err := c.svc.AbortedGames(ctx, m.Account)
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+	m.AbortedGames = len(aborted)
 	if m.Invitations, err = c.svc.Invitations(ctx, m.Account); err != nil {
 		serverError(w, err)
 		return

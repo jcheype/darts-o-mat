@@ -98,6 +98,7 @@ func (c *Controller) Routes() http.Handler {
 		r.Post("/games/{id}/ratings/{playerID}", c.ratePlayer)
 		r.Post("/games/{id}/leave", c.leaveGame)
 		r.Post("/games/{id}/delete", c.deleteGame)
+		r.Post("/games/aborted/delete", c.deleteAbortedGames)
 		r.Post("/games/{id}/rematch", c.rematch)
 		r.Post("/games/{id}/quick", c.quickMatchMove)
 		r.Post("/games/{id}/board", c.useBoard)

@@ -19,6 +19,8 @@ type HomeModel struct {
 	Players     []player.Player // the account's own player followed by its guests
 	Boards      []service.BoardView
 	Games       []service.GameView
+	// AbortedGames is how many aborted games the account may delete (not listed).
+	AbortedGames int
 	Invitations []service.GameView
 	Friends     service.FriendList
 
@@ -58,7 +60,7 @@ templ Home(m HomeModel) {
 						@tournamentList(m.Tournaments)
 					}
 				}
-				@RecentGames(m.Games)
+				@RecentGames(m.Games, m.AbortedGames)
 			</div>
 		</div>
 	}
@@ -139,9 +141,9 @@ templ answerInvitation(base string, boards []board.Board, required bool) {
 // ones, each with a ✕ to delete it where the account may (service.GameView.MayDelete). The
 // answer to a deletion is the list again. Without games it is an empty element, which
 // takes no room.
-templ RecentGames(views []service.GameView) {
+templ RecentGames(views []service.GameView, aborted int) {
 	<div id="recent-games" class="empty:hidden">
-		if len(views) > 0 {
+		if len(views) > 0 || aborted > 0 {
 			@panel("") {
 				@sectionTitle(T(ctx).RecentGames())
 				<ul class="-mx-2 flex flex-col gap-1">
@@ -169,6 +171,12 @@ templ RecentGames(views []service.GameView) {
 						</li>
 					}
 				</ul>
+				// The aborted games aren't listed, but their darts count in the heatmap.
+				if aborted > 0 {
+					<form hx-post="/games/aborted/delete" hx-target="#recent-games" hx-swap="outerHTML" hx-confirm={ T(ctx).DeleteAbortedGamesConfirm(aborted) } class="mt-3">
+						<button type="submit" class="text-sm text-white/50 underline-offset-2 hover:text-board-cream hover:underline">{ T(ctx).DeleteAbortedGames(aborted) }</button>
+					</form>
+				}
 			}
 		}
 	</div>
