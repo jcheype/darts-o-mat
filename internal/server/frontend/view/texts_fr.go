@@ -42,11 +42,13 @@ func (textsFR) ColorName(color string) string {
 	}
 	return color
 }
-func (textsFR) Logout() string       { return "Se déconnecter" }
-func (textsFR) Language() string     { return "Langue" }
-func (textsFR) SoundOn() string      { return "🔊 Son activé" }
-func (textsFR) SoundOff() string     { return "🔇 Son coupé" }
-func (textsFR) SoundBlocked() string { return "🔈 Clique pour le son" }
+func (textsFR) Logout() string        { return "Se déconnecter" }
+func (textsFR) Language() string      { return "Langue" }
+func (textsFR) SoundOn() string       { return "🔊 Son activé" }
+func (textsFR) SoundOff() string      { return "🔇 Son coupé" }
+func (textsFR) SoundBlocked() string  { return "🔈 Clique pour le son" }
+func (textsFR) FullscreenOn() string  { return "⛶ Plein écran" }
+func (textsFR) FullscreenOff() string { return "⛶ Quitter le plein écran" }
 
 func (textsFR) AroundTheClock() string { return "Tour de l’horloge" }
 func (textsFR) FreeThrow() string      { return "Lancer libre" }

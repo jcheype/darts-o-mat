@@ -31,12 +31,14 @@ func (textsDE) ColorName(color string) string {
 	}
 	return color
 }
-func (textsDE) NavFriends() string   { return "Freunde" }
-func (textsDE) Logout() string       { return "Abmelden" }
-func (textsDE) Language() string     { return "Sprache" }
-func (textsDE) SoundOn() string      { return "🔊 Ton an" }
-func (textsDE) SoundOff() string     { return "🔇 Ton aus" }
-func (textsDE) SoundBlocked() string { return "🔈 Für Ton klicken" }
+func (textsDE) NavFriends() string    { return "Freunde" }
+func (textsDE) Logout() string        { return "Abmelden" }
+func (textsDE) Language() string      { return "Sprache" }
+func (textsDE) SoundOn() string       { return "🔊 Ton an" }
+func (textsDE) SoundOff() string      { return "🔇 Ton aus" }
+func (textsDE) SoundBlocked() string  { return "🔈 Für Ton klicken" }
+func (textsDE) FullscreenOn() string  { return "⛶ Vollbild" }
+func (textsDE) FullscreenOff() string { return "⛶ Vollbild beenden" }
 
 func (textsDE) WithBull() string        { return " mit Bull" }
 func (textsDE) MultiplierSkips() string { return ", Doppel/Triple springen" }

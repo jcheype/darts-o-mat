@@ -30,6 +30,8 @@ type Texts interface {
 	SoundOn() string
 	SoundOff() string
 	SoundBlocked() string
+	FullscreenOn() string
+	FullscreenOff() string
 
 	// Game modes and settings.
 	AroundTheClock() string

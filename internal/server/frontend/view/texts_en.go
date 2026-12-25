@@ -31,11 +31,13 @@ func (textsEN) ColorName(color string) string {
 	}
 	return color
 }
-func (textsEN) Logout() string       { return "Log out" }
-func (textsEN) Language() string     { return "Language" }
-func (textsEN) SoundOn() string      { return "🔊 Sound on" }
-func (textsEN) SoundOff() string     { return "🔇 Sound off" }
-func (textsEN) SoundBlocked() string { return "🔈 Click for sound" }
+func (textsEN) Logout() string        { return "Log out" }
+func (textsEN) Language() string      { return "Language" }
+func (textsEN) SoundOn() string       { return "🔊 Sound on" }
+func (textsEN) SoundOff() string      { return "🔇 Sound off" }
+func (textsEN) SoundBlocked() string  { return "🔈 Click for sound" }
+func (textsEN) FullscreenOn() string  { return "⛶ Full screen" }
+func (textsEN) FullscreenOff() string { return "⛶ Exit full screen" }
 
 func (textsEN) AroundTheClock() string   { return "Around the Clock" }
 func (textsEN) Cricket() string          { return "Cricket" }

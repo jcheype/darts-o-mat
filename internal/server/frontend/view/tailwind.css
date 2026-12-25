@@ -147,6 +147,15 @@
     background: var(--color-pub-950);
   }
 
+  /* Full screen (fullscreen.js), e.g. on a TV: no scroll bar, the page still scrolls. */
+  html:fullscreen {
+    scrollbar-width: none;
+  }
+
+  html:fullscreen::-webkit-scrollbar {
+    display: none;
+  }
+
   body::before {
     content: "";
     position: fixed;

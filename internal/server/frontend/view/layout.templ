@@ -29,6 +29,7 @@ templ layout(title, user string) {
 			<script src="/static/htmx.min.js"></script>
 			<script src="/static/htmx-ext-sse.min.js"></script>
 			<script src="/static/sounds.js" defer></script>
+			<script src="/static/fullscreen.js" defer></script>
 			<script src="/static/connection.js" defer></script>
 		</head>
 		<body class="min-h-screen text-white antialiased">
@@ -53,6 +54,14 @@ templ layout(title, user string) {
 								data-off={ T(ctx).SoundOff() }
 								data-blocked={ T(ctx).SoundBlocked() }
 							>{ T(ctx).SoundOn() }</button>
+							<button
+								type="button"
+								id="fullscreen-toggle"
+								hidden
+								class="rounded-lg px-3 py-1.5 text-white/70 hover:bg-white/10 hover:text-white"
+								data-on={ T(ctx).FullscreenOn() }
+								data-off={ T(ctx).FullscreenOff() }
+							>{ T(ctx).FullscreenOn() }</button>
 							<a href="/settings" class="rounded-lg px-2 py-1.5 text-white/50 hover:bg-white/10 hover:text-white" title={ T(ctx).NavSettings() }>{ user }</a>
 							@languageChoice()
 							<form method="post" action="/logout">
