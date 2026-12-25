@@ -511,7 +511,7 @@ templ dartboardView(v service.GameView, p progress, action string) {
 	// Beside the players the board fits the window's height, so a click needs no scrolling; in
 	// full screen (a TV) it takes the column's width, at most the height left below its top
 	// (--board-fit, worked out by fullscreen.js from data-board-fit).
-	<div data-board-fit data-heat-click?={ action == "" } class="mx-auto aspect-square w-full max-w-2xl rounded-full shadow-[0_1rem_2rem_rgba(0,0,0,0.6)] lg:max-w-[min(42rem,calc(100dvh-7rem))] [:fullscreen_&]:max-w-[var(--board-fit,calc(100dvh-7rem))]">
+	<div data-board-fit class="mx-auto aspect-square w-full max-w-2xl rounded-full shadow-[0_1rem_2rem_rgba(0,0,0,0.6)] lg:max-w-[min(42rem,calc(100dvh-7rem))] [:fullscreen_&]:max-w-[var(--board-fit,calc(100dvh-7rem))]">
 		<svg
 			viewBox={ boardViewBox }
 			class="h-full w-full"
