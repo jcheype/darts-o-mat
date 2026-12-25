@@ -504,8 +504,9 @@ templ visitScoreView(v service.GameView, p progress) {
 // mouse and touch: keyboard and screen readers use the keypad.
 templ dartboardView(v service.GameView, p progress, action string) {
 	{{ targets := boardTargetsOf(v, p) }}
-	// Beside the players the board fits the window's height, so a click needs no scrolling.
-	<div class="mx-auto aspect-square w-full max-w-2xl rounded-full shadow-[0_1rem_2rem_rgba(0,0,0,0.6)] lg:max-w-[min(42rem,calc(100dvh-7rem))]">
+	// Beside the players the board fits the window's height, so a click needs no scrolling; in
+	// full screen (a TV) only the height limits it.
+	<div class="mx-auto aspect-square w-full max-w-2xl rounded-full shadow-[0_1rem_2rem_rgba(0,0,0,0.6)] lg:max-w-[min(42rem,calc(100dvh-7rem))] lg:[:fullscreen_&]:max-w-[calc(100dvh-7rem)]">
 		<svg
 			viewBox={ boardViewBox }
 			class="h-full w-full"
