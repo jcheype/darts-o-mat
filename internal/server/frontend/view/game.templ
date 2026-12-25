@@ -261,7 +261,9 @@ templ scores(v service.GameView, errMsg string, editing *throw.Dart, adding bool
 		// bull-off and a correction) beside the board or the keypad, so a turn needs no
 		// scrolling; history and statistics follow below. Narrow screens stack them.
 		<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-6">
-			<div class="flex flex-col gap-2">
+			// In full screen (a TV, read from afar) the players' column is zoomed: all its texts
+			// and scores larger, laid out in the column's width.
+			<div class="flex flex-col gap-2 [:fullscreen_&]:[zoom:1.5]">
 				@gameTitle(v, &p, mayChooseInput(v, p, editing, adding), keypad)
 				for i, l := range playerLines(T(ctx), v, p) {
 					if i == 0 && (p.isCurrent(l.ID) || p.isWinner(l.ID)) {
