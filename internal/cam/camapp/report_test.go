@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/sj14/darts-o-mat/internal/cam/vision"
 	"github.com/sj14/darts-o-mat/internal/common/dartboard"
 )
 
@@ -155,5 +156,51 @@ func TestReporterDoesntRepeatAfterTimeout(t *testing.T) {
 	r.add(report{event: 1, at: time.Now(), dart: dartboard.Hit{Number: 20, Segment: dartboard.Single}})
 	if o := final(t, out); o.err == nil || errors.Is(o.err, errUnreachable) {
 		t.Errorf("outcome %+v, want the timeout, not sent again", o)
+	}
+}
+
+// A miss no camera found isn't reported (Event.Unlocated); a located dart and a takeout
+// are.
+func TestUnlocatedMissIsNotReported(t *testing.T) {
+	t.Parallel()
+	a, err := New(t.TempDir(), Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer a.Close()
+	f := &fakeServer{}
+	r, out := testReporter(t, f)
+	d := detection{board: 1, name: "board", names: []string{"cam1", "cam2"}, report: r}
+
+	a.handle(d, &vision.Event{Kind: vision.EventDart, Dart: dartboard.Hit{Segment: dartboard.Miss}})
+	a.handle(d, &vision.Event{Kind: vision.EventDart, Dart: dartboard.Hit{Number: 20, Segment: dartboard.Triple}, Located: true})
+	a.handle(d, &vision.Event{Kind: vision.EventTakeout})
+	final(t, out)
+	final(t, out)
+
+	f.mu.Lock()
+	got := f.received
+	f.mu.Unlock()
+	if want := []string{"/api/board/darts", "/api/board/takeout"}; len(got) != 2 || got[0] != want[0] || got[1] != want[1] {
+		t.Errorf("reported %v, want %v", got, want)
+	}
+	// The events are kept in the background (handle saves their frames meanwhile).
+	var events []Event
+	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
+		if events = a.Events(1); len(events) == 3 {
+			break
+		}
+	}
+	unlocated := 0
+	for _, e := range events {
+		if e.Unlocated {
+			unlocated++
+			if e.Sending {
+				t.Error("the unlocated miss shows as being sent")
+			}
+		}
+	}
+	if unlocated != 1 {
+		t.Errorf("%d events unlocated, want 1", unlocated)
 	}
 }

@@ -62,6 +62,7 @@ type Texts interface {
 	DartsPulledOut() string
 	NCameras(n int) string
 	NotReported(err string) string
+	NotReportedUnlocated() string
 	Sending() string
 	Resending(err string) string
 	ReportedInGame(game string) string

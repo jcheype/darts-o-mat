@@ -268,6 +268,11 @@ func (a *App) handle(d detection, e *vision.Event) {
 			fmt.Fprintf(&cams, " %s=%.0f,%.0f", d.names[i], p.X, p.Y)
 		}
 		log.Printf("%s: dart: %s at %.1f,%.1f mm (%d cameras:%s)", d.name, e.Dart.String(), e.Board.X, e.Board.Y, len(e.Cameras), cams.String())
+		if !e.Located {
+			// No camera found it: not reported (see Event.Unlocated).
+			ev.Unlocated, ev.Sending = true, false
+			break
+		}
 		if d.report != nil {
 			// The position goes along for the statistics, if the cameras found it.
 			dart := e.Dart

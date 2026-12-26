@@ -90,7 +90,10 @@ func (textsFR) DartsPulledOut() string { return "Fléchettes retirées" }
 func (textsFR) NCameras(n int) string {
 	return "(" + strconv.Itoa(n) + " " + pluralFR(n, "caméra", "caméras") + ")"
 }
-func (textsFR) NotReported(err string) string     { return "non saisi\u00a0: " + err }
+func (textsFR) NotReported(err string) string { return "non saisi\u00a0: " + err }
+func (textsFR) NotReportedUnlocated() string {
+	return "non envoyé\u00a0: aucune caméra n’a trouvé de fléchette"
+}
 func (textsFR) ReportedInGame(game string) string { return "saisi dans la partie " + game }
 func (textsFR) Sending() string                   { return "envoi en cours …" }
 func (textsFR) Resending(err string) string       { return "nouvel essai\u00a0: " + err }

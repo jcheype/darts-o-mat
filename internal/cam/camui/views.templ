@@ -60,6 +60,7 @@ type EventModel struct {
 	Game      int64
 	ReportErr string
 	Sending   bool
+	Unlocated bool // a miss no camera found, not reported (camapp.Event.Unlocated)
 }
 
 type CameraPoint struct {
@@ -412,7 +413,9 @@ templ eventList(events []EventModel) {
 
 // reportResult shows what the server did with a detection.
 templ reportResult(e EventModel) {
-	if e.Sending && e.ReportErr != "" {
+	if e.Unlocated {
+		<span class="text-sm text-white/50">{ T(ctx).NotReportedUnlocated() }</span>
+	} else if e.Sending && e.ReportErr != "" {
 		<span class="text-sm text-amber-300">{ T(ctx).Resending(e.ReportErr) }</span>
 	} else if e.Sending {
 		<span class="text-sm text-white/50">{ T(ctx).Sending() }</span>

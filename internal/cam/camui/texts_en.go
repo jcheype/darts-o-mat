@@ -78,6 +78,7 @@ func (textsEN) NCameras(n int) string {
 	return "(" + strconv.Itoa(n) + " " + plural(n, "camera", "cameras") + ")"
 }
 func (textsEN) NotReported(err string) string     { return "not entered: " + err }
+func (textsEN) NotReportedUnlocated() string      { return "not sent: no camera found a dart" }
 func (textsEN) ReportedInGame(game string) string { return "entered in game " + game }
 func (textsEN) Sending() string                   { return "sending …" }
 func (textsEN) Resending(err string) string       { return "trying again: " + err }

@@ -38,6 +38,10 @@ type Event struct {
 	Game      int64
 	ReportErr error
 	Sending   bool
+	// Unlocated is a miss no camera found (vision.Event.Located false): it isn't reported,
+	// the server counts a dart missing from the visit as a miss at the takeout anyway, and
+	// most of them are no dart at all (a shadow, a hand, a reflection).
+	Unlocated bool
 
 	frames map[frameKey][]byte // JPEG
 }

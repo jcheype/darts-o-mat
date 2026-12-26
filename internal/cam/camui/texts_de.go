@@ -81,7 +81,10 @@ func (textsDE) DartsPulledOut() string { return "Pfeile herausgezogen" }
 func (textsDE) NCameras(n int) string {
 	return "(" + strconv.Itoa(n) + " " + plural(n, "Kamera", "Kameras") + ")"
 }
-func (textsDE) NotReported(err string) string     { return "nicht eingetragen: " + err }
+func (textsDE) NotReported(err string) string { return "nicht eingetragen: " + err }
+func (textsDE) NotReportedUnlocated() string {
+	return "nicht gesendet: keine Kamera hat einen Dart gefunden"
+}
 func (textsDE) ReportedInGame(game string) string { return "eingetragen in Spiel " + game }
 func (textsDE) Sending() string                   { return "wird gesendet …" }
 func (textsDE) Resending(err string) string       { return "neuer Versuch: " + err }
