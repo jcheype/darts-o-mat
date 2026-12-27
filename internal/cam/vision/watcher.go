@@ -47,6 +47,12 @@ var dartMargin = px(5)
 // A dart detected farther out is a misdetection.
 const MaxBoardRadius = 225
 
+// WatchRadius is how far around the bull motion and takeouts are looked for, in mm: the
+// board with the surround, where darts land and hands pull them out. What moves beyond (a
+// window, people passing behind, the lighting of the room) is no dart: on a real board
+// with a window in view it made hundreds of false detections an hour.
+const WatchRadius = 260
+
 type EventKind string
 
 const (
@@ -87,6 +93,10 @@ type Watcher struct {
 	// darts marks, per camera, where the darts thrown since the last takeout are in the image.
 	darts []*Mask
 
+	// watched are, per camera, the offsets of the sampled pixels within WatchRadius of
+	// the bull (see watchedSamples), worked out for the frame size on the first frame.
+	watched [][]int
+
 	ref      []*image.RGBA // the still board before the current change
 	prev     []*image.RGBA
 	changing bool
@@ -110,12 +120,16 @@ func (w *Watcher) Feed(frames []*image.RGBA) *Event {
 	defer func() { w.prev = frames }()
 	if w.prev == nil {
 		w.ref = frames
+		w.watched = make([][]int, len(frames))
+		for i, f := range frames {
+			w.watched[i] = w.params[i].watchedSamples(f, w.maps[i])
+		}
 		return nil
 	}
 
 	moving := false
 	for i, f := range frames {
-		if w.params[i].changedSamples(w.prev[i], f) > w.params[i].motionSamples {
+		if w.params[i].changedAt(w.prev[i], f, w.watched[i]) > w.params[i].motionSamples {
 			moving = true
 		}
 	}
@@ -142,8 +156,8 @@ func (w *Watcher) Feed(frames []*image.RGBA) *Event {
 
 	changed, takeout := false, false
 	for i, f := range frames {
-		changed = changed || w.params[i].changedSamples(ref[i], f) > w.params[i].motionSamples
-		takeout = takeout || w.params[i].takeout(ref[i], f)
+		changed = changed || w.params[i].changedAt(ref[i], f, w.watched[i]) > w.params[i].motionSamples
+		takeout = takeout || w.params[i].changedAt(ref[i], f, w.watched[i]) > w.params[i].takeoutSamples
 	}
 	if !changed {
 		return nil // e.g. a shadow passed by
@@ -318,6 +332,49 @@ func (o WatchOptions) Takeout(before, after *image.RGBA, scale float64) bool {
 
 func (p watchParams) takeout(before, after *image.RGBA) bool {
 	return p.changedSamples(before, after) > p.takeoutSamples
+}
+
+// watchedSamples returns the offsets of the sampled pixels of a camera's frame that lie
+// within WatchRadius of the bull on the board, the ones Feed looks at. A pixel beyond
+// the board's horizon maps onto the board as well, mirrored (the homography's w changes
+// its sign there): only pixels on the bull's side count.
+func (p watchParams) watchedSamples(frame *image.RGBA, m Mapping) []int {
+	h := m.ToBoard
+	side := func(x, y float64) float64 { return h[6]*x + h[7]*y + h[8] }
+	bull, err := m.ToImage(dartboard.Point{})
+	if err != nil {
+		return nil
+	}
+	bullSide := side(bull.X, bull.Y)
+	var offsets []int
+	bounds := frame.Bounds()
+	for y := bounds.Min.Y; y < bounds.Max.Y; y += p.sampleStep {
+		for x := bounds.Min.X; x < bounds.Max.X; x += p.sampleStep {
+			fx, fy := float64(x), float64(y)
+			if side(fx, fy)*bullSide <= 0 {
+				continue
+			}
+			if h.Apply(dartboard.Point{X: fx, Y: fy}).Radius() <= WatchRadius {
+				offsets = append(offsets, frame.PixOffset(x, y))
+			}
+		}
+	}
+	return offsets
+}
+
+// changedAt counts the pixels at the offsets (see watchedSamples) that changed clearly
+// between two frames of a camera.
+func (p watchParams) changedAt(a, b *image.RGBA, offsets []int) int {
+	n := 0
+	for _, i := range offsets {
+		for c := range 3 {
+			if abs(int(a.Pix[i+c])-int(b.Pix[i+c])) > p.motionThreshold {
+				n++
+				break
+			}
+		}
+	}
+	return n
 }
 
 // changedSamples counts the sampled pixels that changed clearly between two frames of a camera.

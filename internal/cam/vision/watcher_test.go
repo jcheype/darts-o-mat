@@ -307,25 +307,43 @@ func TestWatcherUnlocatedMiss(t *testing.T) {
 		t.Fatal(err)
 	}
 	empty := loadRGBA(t, "testdata/cam3-empty.jpg")
-	// Something round in the image's corner, like a flight seen from behind: no dart shape.
-	blob := image.NewRGBA(empty.Bounds())
-	copy(blob.Pix, empty.Pix)
-	for y := 620; y < 680; y++ {
-		for x := 60; x < 120; x++ {
-			blob.SetRGBA(x, y, color.RGBA{30, 60, 170, 255})
+	m := Mapping{ToBoard: toBoard}
+	// Something round, like a flight seen from behind: no dart shape.
+	withBlob := func(cx, cy int) *image.RGBA {
+		blob := image.NewRGBA(empty.Bounds())
+		copy(blob.Pix, empty.Pix)
+		for y := cy - 30; y < cy+30; y++ {
+			for x := cx - 30; x < cx+30; x++ {
+				blob.SetRGBA(x, y, color.RGBA{30, 60, 170, 255})
+			}
 		}
+		return blob
+	}
+	feed := func(blob *image.RGBA) []*Event {
+		w := NewWatcher([]Mapping{m}, DefaultWatchOptions)
+		w.Empty = []*image.RGBA{empty}
+		var events []*Event
+		for _, f := range []*image.RGBA{empty, empty, blob, blob, blob, blob} {
+			if e := w.Feed([]*image.RGBA{f}); e != nil {
+				events = append(events, e)
+			}
+		}
+		return events
 	}
 
-	w := NewWatcher([]Mapping{{ToBoard: toBoard}}, DefaultWatchOptions)
-	w.Empty = []*image.RGBA{empty}
-	var events []*Event
-	for _, f := range []*image.RGBA{empty, empty, blob, blob, blob, blob} {
-		if e := w.Feed([]*image.RGBA{f}); e != nil {
-			events = append(events, e)
-		}
+	// In the image's corner, beyond WatchRadius (a window, someone passing behind): ignored.
+	if events := feed(withBlob(90, 650)); len(events) != 0 {
+		t.Errorf("a change in the image's corner: got %d events, want none", len(events))
 	}
+
+	// In the surround, beyond the board: a miss without position.
+	p, err := m.ToImage(dartboard.Point{X: 0, Y: -240})
+	if err != nil {
+		t.Fatal(err)
+	}
+	events := feed(withBlob(int(p.X), int(p.Y)))
 	if len(events) != 1 {
-		t.Fatalf("got %d events, want 1", len(events))
+		t.Fatalf("a change in the surround: got %d events, want 1", len(events))
 	}
 	if e := events[0]; e.Kind != EventDart || e.Dart.Segment != dartboard.Miss || e.Located {
 		t.Errorf("got %s %+v, located %v; want a miss without position", e.Kind, e.Dart, e.Located)
